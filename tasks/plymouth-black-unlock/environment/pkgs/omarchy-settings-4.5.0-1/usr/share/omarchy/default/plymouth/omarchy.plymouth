@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Omarchy
+Description=Omarchy boot splash and disk unlock prompt
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/omarchy
+ScriptFile=/usr/share/plymouth/themes/omarchy/omarchy.script

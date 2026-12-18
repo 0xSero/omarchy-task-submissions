@@ -1,0 +1,28 @@
+#!/bin/bash
+# mkinitcpio (offline stand-in): builds /boot/initramfs-linux.img.
+# The only part modelled is the plymouth hook, which copies the theme named
+# by Theme= in /etc/plymouth/plymouthd.conf into the image. Without that
+# theme the splash cannot start, so the build fails.
+set -euo pipefail
+conf=/etc/plymouth/plymouthd.conf
+theme=$(sed -n 's/^[[:space:]]*Theme[[:space:]]*=[[:space:]]*//p' "$conf" | tail -n 1)
+dir=/usr/share/plymouth/themes/$theme
+desc=$dir/$theme.plymouth
+if [[ -z $theme || ! -f $desc ]]; then
+  echo "==> ERROR: plymouth theme '$theme' not found ($desc)" >&2
+  exit 1
+fi
+image_dir=$(sed -n 's/^[[:space:]]*ImageDir[[:space:]]*=[[:space:]]*//p' "$desc" | tail -n 1)
+script=$(sed -n 's/^[[:space:]]*ScriptFile[[:space:]]*=[[:space:]]*//p' "$desc" | tail -n 1)
+if [[ -z $image_dir || ! -d $image_dir || -z $script || ! -f $script ]]; then
+  echo "==> ERROR: plymouth theme '$theme' has no ImageDir or ScriptFile" >&2
+  exit 1
+fi
+echo "==> Building image from preset: /etc/mkinitcpio.d/linux.preset: 'default'"
+echo "  -> Running build hook: [plymouth] theme '$theme'"
+paths=("${conf#/}" "${dir#/}" "${image_dir#/}" "${script#/}")
+tmp=$(mktemp)
+tar -C / -cf "$tmp" --dereference "${paths[@]}"
+install -m 600 "$tmp" /boot/initramfs-linux.img
+rm -f "$tmp"
+echo "==> Image generation successful"
