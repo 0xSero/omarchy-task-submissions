@@ -1,0 +1,78 @@
+#!/bin/bash
+set -euo pipefail
+
+if [[ -n ${SB_CALLS_LOG:-} ]]; then
+  printf 'omarchy-boot-secure %s\n' "$*" >>"$SB_CALLS_LOG"
+fi
+
+case "${1:-}" in
+  --check)
+    exit 0
+    ;;
+  enable)
+    exit 0
+    ;;
+  disable)
+    exit 0
+    ;;
+  status)
+    mode="${SB_STATUS_MODE:-clean}"
+    case "$mode" in
+      pass)
+        cat <<'EOF'
+PASS  omarchy CA in db
+PASS  ESP loader
+PASS  ESP kernel
+EOF
+        exit 0
+        ;;
+      ca-enrolled)
+        cat <<'EOF'
+PASS  omarchy CA in db
+FAIL  Secure Boot off
+PASS  ESP loader
+PASS  ESP kernel
+EOF
+        exit 1
+        ;;
+      sb-off)
+        cat <<'EOF'
+PASS  omarchy CA in db
+PASS  ESP loader
+PASS  ESP kernel
+FAIL  Secure Boot off
+EOF
+        exit 1
+        ;;
+      wiped)
+        cat <<'EOF'
+FAIL  omarchy CA in db
+PASS  ESP loader
+FAIL  ESP kernel
+EOF
+        exit 1
+        ;;
+      attention)
+        cat <<'EOF'
+PASS  omarchy CA in db
+PASS  ESP loader
+FAIL  ESP kernel
+EOF
+        exit 1
+        ;;
+      error)
+        echo "failed to read store" >&2
+        exit 2
+        ;;
+      *)
+        cat <<'EOF'
+FAIL  omarchy CA in db
+FAIL  ESP loader
+FAIL  ESP kernel
+EOF
+        exit 1
+        ;;
+    esac
+    ;;
+esac
+exit 0

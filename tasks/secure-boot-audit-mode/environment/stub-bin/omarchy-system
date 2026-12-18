@@ -1,0 +1,5 @@
+#!/bin/bash
+if [[ -n ${SB_CALLS_LOG:-} ]]; then
+  printf 'omarchy-system %s\n' "$*" >>"$SB_CALLS_LOG"
+fi
+exit 0
