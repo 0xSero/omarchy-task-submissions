@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/usr/local", "/root/.config"]
+
+[metadata]
+track = "rl"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["idle", "quickshell", "hot-reload", "race-condition", "power"]
+source = "original"
+difficulty_explanation = "The config is written correctly and the status looks healthy, but the shell's idle monitor dies when its timeout changes while it runs. Re-arming it (disable/enable) right after writing races the shell's hot reload and dies again, re-arming unconditionally clears Stay Awake, and restarting the shell drops the lock screen."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 240

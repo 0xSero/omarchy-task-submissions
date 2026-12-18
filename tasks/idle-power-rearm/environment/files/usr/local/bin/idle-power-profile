@@ -1,0 +1,37 @@
+#!/bin/bash
+# Switch Omarchy idle timeouts by power source (shell.json hot-reloads).
+#   AC:      screensaver 15 min, lock 20 min
+#   Battery: screensaver  5 min, lock 10 min
+set -u
+CONFIG="$HOME/.config/omarchy/shell.json"
+AC_SS=900;  AC_LOCK=1200
+BAT_SS=300; BAT_LOCK=600
+
+on_ac() {
+  upower -i /org/freedesktop/UPower/devices/line_power_AC | grep -q 'online: *yes'
+}
+
+apply() {
+  local ss lock
+  if on_ac; then ss=$AC_SS lock=$AC_LOCK; else ss=$BAT_SS lock=$BAT_LOCK; fi
+  python3 - "$CONFIG" "$ss" "$lock" <<'PY'
+import json, os, sys, tempfile
+path, ss, lock = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+with open(path) as f:
+    data = json.load(f)
+idle = data.setdefault("idle", {})
+if idle.get("screensaver") == ss and idle.get("lock") == lock:
+    sys.exit(0)
+idle["screensaver"], idle["lock"] = ss, lock
+fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path))
+with os.fdopen(fd, "w") as f:
+    json.dump(data, f, indent=2)
+    f.write("\n")
+os.replace(tmp, path)
+print(f"idle: screensaver={ss} lock={lock}")
+PY
+}
+
+apply
+# upower prints a line on every power device change (plug/unplug, resume, ...).
+upower --monitor | while read -r _; do apply; done
