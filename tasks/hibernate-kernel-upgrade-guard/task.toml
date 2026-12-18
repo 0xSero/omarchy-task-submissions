@@ -1,0 +1,25 @@
+schema_version = "1.4"
+artifacts = [
+  "/app/bin/omarchy-hibernation-available",
+  "/app/bin/omarchy-hibernation-setup",
+  "/app/bin/omarchy-hibernation-remove",
+  "/app/bin/omarchy-hibernation-kernel-guard",
+  "/app/default/libalpm/hooks/90-omarchy-hibernation-kernel.hook",
+  "/app/migrations/1797565506.sh",
+]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "hard"
+tags = ["hibernation", "pacman-hook", "systemd", "kernel", "migration", "safety"]
+source = "https://github.com/omacom/omarchy/pull/23588"
+difficulty_explanation = "A guard that pauses on every kernel package or forgets the first-update --check-installed path still offers unresumable hibernation, while disabling all sleep breaks suspend. Updating availability, setup, removal ordering, the hook, and the migration together is required; partial fixes leave stale pause files, missing hooks, or resume teardown that deletes the pause too early."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
