@@ -1,0 +1,22 @@
+schema_version = "1.4"
+artifacts = [
+  "/app/omarchy/bin/omarchy-migrate",
+  "/app/omarchy/migrations/1790397381.sh",
+  "/app/omarchy/migrations/1792334754.sh",
+]
+
+[metadata]
+track = "benchmark"
+category = "plugins-apps"
+difficulty = "hard"
+tags = ["migrations", "openclaw", "state", "pacman", "deferral", "shell"]
+source = "https://github.com/omacom/omarchy/pull/14212"
+difficulty_explanation = "Migration 1790397381.sh tried to move OpenClaw to ~/.openclaw before the seed package arrived, exiting 1 and blocking every later migration in omarchy-migrate. Fixing this requires coordinating three files: retiring 1790397381.sh, moving the check to 1792334754.sh using a deferral protocol (writing a reason to $OMARCHY_MIGRATION_DEFER and exiting 75), and teaching omarchy-migrate to track deferrals against a package-database stamp ($OMARCHY_PACKAGE_DB), support --rearm, distinguish bare exit 75 (ordinary failure) from a noted deferral, continue later migrations, and re-run a deferred migration at the end of the same run if a later migration changed packages."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120
