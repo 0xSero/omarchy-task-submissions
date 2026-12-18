@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/omarchy/bin/omarchy-restart-shell"]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "hard"
+tags = ["shell", "quickshell", "signals", "supervisor", "ipc", "procfs"]
+source = "https://github.com/omacom/omarchy/pull/12983"
+difficulty_explanation = "omarchy-restart-shell stops the shell via Quickshell IPC, so an IPC-wedged or SIGSTOP-frozen shell ignores the stop request and blocks the fresh quickshell -n instance from starting. Tempting fixes fail: sending SIGKILL directly to the frozen shell causes its supervisor (omarchy-launch-shell) to treat the signal death as a crash and immediately relaunch a duplicate shell; pkill -9 quickshell kills unrelated non-Omarchy Quickshell instances or skips polite IPC shutdown for healthy slow-exiting shells; killing only the active $CONFIG_DIR shell misses frozen stray shells from deleted worktrees recognized only via /proc/<pid>/environ."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 180

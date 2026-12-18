@@ -1,0 +1,25 @@
+#!/bin/bash
+set -euo pipefail
+
+case "${1:-}" in
+  instances)
+    echo '[]'
+    ;;
+  -j)
+    if [[ ${2:-} == "monitors" ]]; then
+      echo '[{"name":"DP-1"}]'
+      exit 0
+    fi
+    echo '[]'
+    ;;
+  dispatch)
+    shift
+    if [[ -n ${TEST_DISPATCH_LOG:-} ]]; then
+      printf '%s\n' "$*" >>"$TEST_DISPATCH_LOG"
+    fi
+    if [[ "$*" == *"omarchy-launch-shell"* ]]; then
+      setsid /app/omarchy/bin/omarchy-launch-shell </dev/null >/dev/null 2>&1 &
+    fi
+    ;;
+esac
+exit 0
