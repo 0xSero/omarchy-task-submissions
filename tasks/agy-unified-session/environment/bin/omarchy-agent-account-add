@@ -1,0 +1,47 @@
+#!/bin/bash
+set -euo pipefail
+
+events=false
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+  --events) events=true; shift ;;
+  --) shift; break ;;
+  -*) echo "Unknown option: $1" >&2; exit 2 ;;
+  *) break ;;
+  esac
+done
+
+say() {
+  if [[ $events == "true" ]]; then
+    printf '@@omarchy status %s\n' "$*"
+  else
+    echo "$*"
+  fi
+}
+
+fail() {
+  if [[ $events == "true" ]]; then
+    printf '@@omarchy fail %s\n' "$*"
+  else
+    echo "$*" >&2
+  fi
+  exit 1
+}
+
+provider_arg="${1:-}"
+case "$provider_arg" in
+agy | gemini) provider="agy"; name="Gemini"; app="Antigravity"; login_command=(agy acp --login) ;;
+muse) provider="muse"; name="Muse"; app="Muse Code"; login_command=(muse login) ;;
+opencode) provider="opencode"; name="OpenCode"; app="OpenCode"; login_command=(opencode auth login opencode --method device) ;;
+copilot) provider="copilot"; name="Copilot"; app="GitHub Copilot"; login_command=(copilot login) ;;
+cursor | cursor-agent) provider="cursor"; name="Cursor"; app="Cursor CLI"; login_command=(cursor-agent login) ;;
+*) echo "Usage: omarchy-agent-account-add [--events] <provider>" >&2; exit 2 ;;
+esac
+
+say "Signing in to $name ($app)..."
+if "${login_command[@]}"; then
+  say "Added $name account."
+  exit 0
+else
+  fail "The $name sign-in didn't finish."
+fi
