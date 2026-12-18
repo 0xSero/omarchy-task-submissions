@@ -1,0 +1,8 @@
+#!/bin/bash
+set -euo pipefail
+log=${CP_CALLS_LOG:-/dev/null}
+printf 'webapp %s\n' "$*" >>"$log"
+if [[ ${CP_WEBAPP_FAIL:-0} == "1" ]]; then
+  exit 1
+fi
+exit 0

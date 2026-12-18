@@ -1,0 +1,12 @@
+#!/bin/bash
+# Broken starting script: does not pause/restore Tailscale exit nodes, does not
+# lock concurrent clicks, ignores LC_ALL=C on nmcli, and ignores launcher failure.
+set -euo pipefail
+
+url=${1:?Usage: omarchy-network-captive-portal <url>}
+
+omarchy-launch-webapp "$url" >/dev/null 2>&1 &
+
+until [[ $(nmcli networking connectivity check 2>/dev/null) == "full" ]]; do
+  sleep 1
+done

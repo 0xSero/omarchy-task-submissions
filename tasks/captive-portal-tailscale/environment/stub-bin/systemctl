@@ -1,0 +1,6 @@
+#!/bin/bash
+if [[ ${1:-} == "is-active" ]]; then
+  [[ ${CP_NM_ACTIVE:-1} == "1" ]] && exit 0
+  exit 3
+fi
+exit 0

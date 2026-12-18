@@ -1,0 +1,4 @@
+#!/bin/bash
+log=${CP_CALLS_LOG:-/dev/null}
+printf 'notify %s\n' "$*" >>"$log"
+exit 0

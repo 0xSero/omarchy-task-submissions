@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+log=${CP_CALLS_LOG:-/dev/null}
+clients_file=${CP_CLIENTS_FILE:-}
+
+case "${1:-}" in
+  clients)
+    if [[ -n $clients_file && -f $clients_file ]]; then
+      cat "$clients_file"
+    else
+      echo '[]'
+    fi
+    ;;
+  dispatch)
+    shift
+    printf 'hyprctl dispatch %s\n' "$*" >>"$log"
+    if [[ -n $clients_file && "$*" == *"hl.dsp.window.close"* ]]; then
+      echo '[]' >"$clients_file"
+    fi
+    ;;
+esac
+exit 0
