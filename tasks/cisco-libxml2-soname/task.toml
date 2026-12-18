@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/usr/lib", "/usr/bin", "/usr/local", "/etc/ld.so.conf", "/etc/ld.so.conf.d", "/etc/ld.so.cache", "/etc/environment", "/etc/profile.d", "/opt", "/var/lib/pacman"]
+
+[metadata]
+track = "benchmark"
+category = "sysops"
+difficulty = "medium"
+tags = ["shared-libraries", "soname", "pacman", "proprietary-software", "vpn"]
+source = "https://gitlab.gnome.org/GNOME/libxml2/-/releases/v2.14.0"
+difficulty_explanation = "libxml2 2.14 bumped its soname from .so.2 to .so.16. Symlinking libxml2.so.2 to the new library fails on symbol versions, downgrading libxml2 breaks libxslt, and copying the old library into /opt or setting LD_LIBRARY_PATH disappears with the next Cisco reinstall or does not reach the service. The cached libxml2-legacy package is the fix that holds."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
