@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/omarchy/bin/omarchy-theme-set-templates"]
+
+[metadata]
+track = "rl"
+category = "desktop-dev"
+difficulty = "medium"
+tags = ["themes", "templates", "colors", "bash", "gradients"]
+source = "https://github.com/omacom/omarchy/pull/19467"
+difficulty_explanation = "omarchy-theme-set-templates uses Bash associative-array existence checks (${THEME_COLORS[$ref]+_}) instead of non-empty value checks, and indexes THEME_COLORS without guarding against an empty subscript. On sparse themes or themes with explicitly empty keys (such as accent = \"\" or hyprland_active_border = \"\"), gradient helpers either print 'THEME_COLORS: bad array subscript' or resolve to empty strings instead of falling back. A tempting fix that checks only -n $ref still lets explicitly empty keys resolve to empty strings; a fix that drops the fallback literal branch breaks literal fallback colors like 0xff112233 or alias literals."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120
