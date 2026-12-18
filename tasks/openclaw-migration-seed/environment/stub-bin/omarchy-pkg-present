@@ -1,0 +1,6 @@
+#!/bin/bash
+if [[ ${1:-} == "openclaw" ]]; then
+  [[ ${OC_PKG_PRESENT:-1} == "1" ]] && exit 0
+  exit 1
+fi
+exit 1

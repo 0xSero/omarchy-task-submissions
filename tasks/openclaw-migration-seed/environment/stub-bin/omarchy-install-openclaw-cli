@@ -1,0 +1,5 @@
+#!/bin/bash
+if [[ -n ${OC_CALLS_LOG:-} ]]; then
+  printf 'install-openclaw-cli %s\n' "$*" >>"$OC_CALLS_LOG"
+fi
+exit 0
