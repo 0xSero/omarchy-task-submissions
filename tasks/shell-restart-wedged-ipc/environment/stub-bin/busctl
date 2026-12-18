@@ -1,0 +1,7 @@
+#!/bin/bash
+if [[ ${TEST_NOTIFICATIONS:-0} == "1" ]]; then
+  echo "b true"
+else
+  echo "b false"
+fi
+exit 0

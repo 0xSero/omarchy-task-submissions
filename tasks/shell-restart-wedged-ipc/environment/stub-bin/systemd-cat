@@ -1,0 +1,9 @@
+#!/bin/bash
+while (( $# > 0 )); do
+  if [[ $1 == "--" ]]; then
+    shift
+    exec "$@"
+  fi
+  shift
+done
+exit 1

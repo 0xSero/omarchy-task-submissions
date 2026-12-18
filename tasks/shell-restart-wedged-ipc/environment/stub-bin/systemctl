@@ -1,0 +1,6 @@
+#!/bin/bash
+if [[ "$*" == *"show-environment"* ]]; then
+  printf 'XDG_RUNTIME_DIR=%s\n' "${XDG_RUNTIME_DIR:-/run/demo}"
+  printf 'OMARCHY_PATH=%s\n' "${OMARCHY_PATH:-/app/omarchy}"
+fi
+exit 0
