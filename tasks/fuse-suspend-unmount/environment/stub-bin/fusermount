@@ -1,0 +1,9 @@
+#!/bin/bash
+set -euo pipefail
+if [[ -n ${FUSE_CALLS_LOG:-} ]]; then
+  printf 'fusermount|%s|%s\n' "${1:-}" "${2:-}" >>"$FUSE_CALLS_LOG"
+fi
+if [[ -n ${FUSE_FAIL_PATH:-} && ${2:-} == "$FUSE_FAIL_PATH" ]]; then
+  exit 1
+fi
+exit 0

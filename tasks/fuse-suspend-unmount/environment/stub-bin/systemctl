@@ -1,0 +1,7 @@
+#!/bin/bash
+set -euo pipefail
+if [[ -n ${FUSE_CALLS_LOG:-} ]]; then
+  printf 'systemctl|user=%s|dbus=%s|xdg=%s|args=%s\n' \
+    "${SUDO_TARGET_USER:-}" "${DBUS_SESSION_BUS_ADDRESS:-}" "${XDG_RUNTIME_DIR:-}" "$*" >>"$FUSE_CALLS_LOG"
+fi
+exit 0
