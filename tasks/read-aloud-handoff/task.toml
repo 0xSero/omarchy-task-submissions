@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/profiles.py","/app/narrator.py"]
+
+[metadata]
+track = "rl"
+category = "plugins-apps"
+difficulty = "hard"
+tags = ["paseo","tts","gpupark","fallback","audio"]
+source = "original"
+difficulty_explanation = "Voice IDs are backend-specific. Recovery must move only the unplayed suffix to CPU, release an opaque lease once and preserve the per-message tempo without changing other callers."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
