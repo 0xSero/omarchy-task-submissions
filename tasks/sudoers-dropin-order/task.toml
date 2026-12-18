@@ -1,0 +1,21 @@
+schema_version = "1.4"
+artifacts = [
+  "/app/bin/omarchy-sudo-passwordless",
+  "/app/etc/tmpfiles.d/omarchy-nopasswd-sudo.conf",
+]
+
+[metadata]
+track = "benchmark"
+category = "security-net"
+difficulty = "hard"
+tags = ["sudoers", "sudo", "tmpfiles", "security", "linux", "migration"]
+source = "https://github.com/omacom/omarchy/pull/21058"
+difficulty_explanation = "Changing only the generated filename prefix leaves legacy 99- grants readable or unremovable, and forgetting the tmpfiles/package-hook namespaces leaves boot or removal cleanup pointing at the wrong files. Simply switching to another numeric prefix still loses to letter-prefixed drop-ins in ASCII sudoers order."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
