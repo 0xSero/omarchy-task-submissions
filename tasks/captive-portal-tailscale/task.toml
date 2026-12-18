@@ -1,0 +1,21 @@
+schema_version = "1.4"
+artifacts = [
+  "/app/omarchy/bin/omarchy-network-captive-portal",
+  "/app/omarchy/migrations/1792507034.sh",
+]
+
+[metadata]
+track = "benchmark"
+category = "security-net"
+difficulty = "hard"
+tags = ["networking", "tailscale", "captive-portal", "networkmanager", "locks", "shell"]
+source = "https://github.com/omacom/omarchy/pull/16186"
+difficulty_explanation = "Opening a captive portal sign-in page while a Tailscale exit node is active routes the sign-in request into the blocked tunnel, and NetworkManager connectivity checks return localized strings outside LC_ALL=C. Tempting fixes fail: pausing the exit node without trapping EXIT/TERM leaves the user's exit node disabled when the launcher fails or is interrupted; lacking a non-blocking flock causes a second click to double-pause or prematurely restore the exit node; polling nmcli without LC_ALL=C hangs on non-English locales; omitting launcher exit-code monitoring hangs forever when the browser fails to launch; swallowing nmcli reload errors in migration 1792507034.sh marks the migration done while NetworkManager still uses the old connectivity config."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120

@@ -1,0 +1,35 @@
+#!/bin/bash
+set -euo pipefail
+log=${CP_CALLS_LOG:-/dev/null}
+
+if [[ "$*" == "general reload conf" ]]; then
+  printf 'nmcli reload\n' >>"$log"
+  if [[ ${CP_NMCLI_RELOAD_FAIL:-0} == "1" ]]; then
+    echo "Error: failed to reload NetworkManager config" >&2
+    exit 1
+  fi
+  exit 0
+fi
+
+if [[ "$*" == "networking connectivity check" ]]; then
+  state="portal"
+  if [[ -n ${CP_CONN_FILE:-} && -f $CP_CONN_FILE ]]; then
+    # Pop first line if multi-line; repeat last line once only 1 line remains
+    {
+      flock 8
+      lines=$(wc -l <"$CP_CONN_FILE")
+      state=$(head -n 1 "$CP_CONN_FILE")
+      if (( lines > 1 )); then
+        tail -n +2 "$CP_CONN_FILE" >"$CP_CONN_FILE.tmp" && mv "$CP_CONN_FILE.tmp" "$CP_CONN_FILE"
+      fi
+    } 8>"$CP_CONN_FILE.lock"
+  fi
+  printf 'nmcli check locale=%s state=%s\n' "${LC_ALL:-unset}" "$state" >>"$log"
+  if [[ $state == "full" && ${LC_ALL:-} != "C" && ${LC_ALL:-} != "POSIX" ]]; then
+    echo "vollständig"
+  else
+    echo "$state"
+  fi
+  exit 0
+fi
+exit 0

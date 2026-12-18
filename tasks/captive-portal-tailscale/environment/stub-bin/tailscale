@@ -1,0 +1,7 @@
+#!/bin/bash
+set -euo pipefail
+if [[ ${CP_TAILSCALE_ACTIVE:-0} == "1" ]]; then
+  echo '{"ExitNodeStatus":{"ID":"exit-node-1","Online":true}}'
+else
+  echo '{"ExitNodeStatus":null}'
+fi
