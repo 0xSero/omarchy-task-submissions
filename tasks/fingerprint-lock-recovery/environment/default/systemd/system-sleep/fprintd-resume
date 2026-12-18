@@ -1,0 +1,3 @@
+#!/bin/bash
+# Broken starting hook: runs on every sleep phase and blocks waiting for fprintd.
+systemctl restart fprintd.service

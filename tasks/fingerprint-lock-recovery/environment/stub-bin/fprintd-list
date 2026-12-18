@@ -1,0 +1,43 @@
+#!/bin/bash
+set -euo pipefail
+user="${1:-demo}"
+mode="empty"
+if [[ -r /var/lib/omarchy-fp-test/mode ]]; then
+  mode=$(</var/lib/omarchy-fp-test/mode)
+fi
+if [[ -w /var/lib/omarchy-fp-test/calls.log ]]; then
+  printf 'fprintd-list %s\n' "$user" >>/var/lib/omarchy-fp-test/calls.log
+fi
+
+case "$mode" in
+  enrolled)
+    cat <<EOF
+found 1 devices
+Device at /net/reactivated/Fprint/Device/0
+Using device /net/reactivated/Fprint/Device/0
+Fingerprints for user $user on Synaptics Sensors (press):
+ - #0: right-index-finger
+EOF
+    exit 0
+    ;;
+  empty)
+    cat <<EOF
+found 1 devices
+Device at /net/reactivated/Fprint/Device/0
+Using device /net/reactivated/Fprint/Device/0
+User $user has no fingers enrolled for Synaptics Sensors.
+EOF
+    exit 0
+    ;;
+  error)
+    echo "list_devices failed: GDBus.Error:org.freedesktop.DBus.Error.NoReply" >&2
+    exit 1
+    ;;
+  empty-output)
+    exit 0
+    ;;
+  *)
+    echo "unexpected fprintd state: $mode" >&2
+    exit 1
+    ;;
+esac
