@@ -1,0 +1,19 @@
+{
+  "extensions": {
+    "commands": {
+      "linux:Alt+Shift+L": {
+        "command_name": "copy-url",
+        "extension": "abcdefghijklmnopabcdefghijklmnop",
+        "global": false
+      },
+      "linux:Ctrl+Shift+Y": {
+        "command_name": "toggle-notes",
+        "extension": "pppppppppppppppppppppppppppppppp",
+        "global": false
+      }
+    }
+  },
+  "profile": {
+    "name": "Default"
+  }
+}

@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/omarchy/migrations/1786643346.sh"]
+
+[metadata]
+track = "rl"
+category = "sysops"
+difficulty = "hard"
+tags = ["migrations", "chromium", "locks", "procfs", "shell", "state"]
+source = "https://github.com/omacom/omarchy/pull/7026"
+difficulty_explanation = "Migration 1786643346 checks only whether Chromium SingletonLock or SingletonSocket files exist, so a crashed browser hangs omarchy-migrate in an infinite prompt loop. Tempting fixes fail: removing locks unconditionally corrupts running browsers; checking kill -0 alone fails on PID reuse by non-browser processes and zombie browser processes; splitting SingletonLock on the first hyphen or ignoring the hostname fails on hyphenated local hostnames and foreign-host locks; pgrep -f matches unrelated commands or unrelated running browsers whose profiles do not need repair; exiting 0 on prompt cancellation marks the migration done without repairing open profiles; unquoted find output breaks on Chromium's 'Profile 1' directory."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120

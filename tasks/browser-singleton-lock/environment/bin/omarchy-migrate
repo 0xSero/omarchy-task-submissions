@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euo pipefail
+
+OMARCHY_PATH="${OMARCHY_PATH:-/app/omarchy}"
+MIGRATIONS_DIR="$OMARCHY_PATH/migrations"
+STATE_DIR="$HOME/.local/state/omarchy/migrations"
+
+mkdir -p "$STATE_DIR"
+
+shopt -s nullglob
+for file in "$MIGRATIONS_DIR"/*.sh; do
+  name="${file##*/}"
+  if [[ -f "$STATE_DIR/$name" ]]; then
+    continue
+  fi
+
+  if bash "$file"; then
+    touch "$STATE_DIR/$name"
+  else
+    status=$?
+    echo "Migration $name failed with status $status" >&2
+    exit "$status"
+  fi
+done

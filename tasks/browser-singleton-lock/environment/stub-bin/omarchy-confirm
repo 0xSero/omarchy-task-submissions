@@ -1,0 +1,72 @@
+#!/bin/bash
+set -euo pipefail
+
+prompt="$*"
+printf 'omarchy-confirm: %s\n' "$prompt" >&2
+
+if [[ -n ${MIGRATE_CONFIRM_LOG:-} ]]; then
+  printf '%s\n' "$prompt" >>"$MIGRATE_CONFIRM_LOG"
+fi
+
+if [[ -n ${MIGRATE_CONFIRM_PLAN:-} && -f $MIGRATE_CONFIRM_PLAN ]]; then
+  lock="${MIGRATE_CONFIRM_PLAN}.lock"
+  idx_file="${MIGRATE_CONFIRM_PLAN}.idx"
+  action=""
+  {
+    flock 9
+    idx=0
+    if [[ -f $idx_file ]]; then
+      idx=$(<"$idx_file")
+    fi
+    idx=$((idx + 1))
+    printf '%s\n' "$idx" >"$idx_file"
+    action=$(sed -n "${idx}p" "$MIGRATE_CONFIRM_PLAN")
+  } 9>"$lock"
+
+  wait_process_dead() {
+    local pid="$1" i stat_line after_comm state
+    for ((i = 0; i < 200; i++)); do
+      if [[ ! -d "/proc/$pid" ]]; then
+        return 0
+      fi
+      stat_line=$(cat "/proc/$pid/stat" 2>/dev/null || true)
+      if [[ -z $stat_line ]]; then
+        return 0
+      fi
+      after_comm="${stat_line##*) }"
+      state="${after_comm%% *}"
+      if [[ $state == "Z" || $state == "X" || $state == "x" ]]; then
+        return 0
+      fi
+      sleep 0.02
+    done
+  }
+
+  case "$action" in
+    yes)
+      exit 0
+      ;;
+    close:*)
+      pid="${action#close:}"
+      kill -TERM "$pid" 2>/dev/null || true
+      wait_process_dead "$pid"
+      exit 0
+      ;;
+    kill:*)
+      pid="${action#kill:}"
+      kill -KILL "$pid" 2>/dev/null || true
+      wait_process_dead "$pid"
+      exit 0
+      ;;
+    no|"")
+      exit 1
+      ;;
+    *)
+      printf 'omarchy-confirm: unknown plan action %s\n' "$action" >&2
+      exit 1
+      ;;
+  esac
+fi
+
+sleep 0.2
+exit 0
