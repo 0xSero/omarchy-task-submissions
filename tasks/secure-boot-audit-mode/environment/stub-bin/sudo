@@ -1,0 +1,8 @@
+#!/bin/bash
+if [[ ${1:-} == "-n" && ${2:-} == "true" ]]; then
+  exit 0
+fi
+if [[ ${1:-} == "-v" ]]; then
+  exit 0
+fi
+exec "$@"

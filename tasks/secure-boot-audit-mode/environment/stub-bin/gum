@@ -1,0 +1,75 @@
+#!/bin/bash
+set -euo pipefail
+
+log_call() {
+  if [[ -n ${SB_CALLS_LOG:-} ]]; then
+    printf '%s\n' "$*" >>"$SB_CALLS_LOG"
+  fi
+}
+
+cmd="${1:-}"
+shift || true
+
+case "$cmd" in
+  style)
+    # Print non-flag message arguments
+    while (( $# > 0 )); do
+      case "$1" in
+        --border|--border-foreground|--padding|--width)
+          shift 2
+          ;;
+        --*)
+          shift
+          ;;
+        *)
+          printf '%s\n' "$1"
+          shift
+          ;;
+      esac
+    done
+    ;;
+  confirm)
+    log_call "gum confirm $*"
+    answers="${SB_CONFIRM_ANSWERS:-no}"
+    idx_file="${SB_CONFIRM_IDX:-}"
+    idx=1
+    if [[ -n $idx_file ]]; then
+      if [[ -f $idx_file ]]; then
+        idx=$(( $(<"$idx_file") + 1 ))
+      fi
+      printf '%s\n' "$idx" >"$idx_file"
+    fi
+    ans=$(printf '%s\n' "$answers" | cut -d, -f"$idx")
+    [[ $ans == "yes" ]] && exit 0
+    exit 1
+    ;;
+  choose)
+    log_call "gum choose $*"
+    options=()
+    while (( $# > 0 )); do
+      case "$1" in
+        --header)
+          shift 2
+          ;;
+        --*)
+          shift
+          ;;
+        *)
+          options+=("$1")
+          shift
+          ;;
+      esac
+    done
+    if [[ -n ${SB_CHOOSE:-} ]]; then
+      for opt in "${options[@]}"; do
+        if [[ $opt == "$SB_CHOOSE" ]]; then
+          printf '%s\n' "$opt"
+          exit 0
+        fi
+      done
+      echo "gum choose: requested choice '$SB_CHOOSE' not in options: ${options[*]}" >&2
+      exit 1
+    fi
+    (( ${#options[@]} > 0 )) && printf '%s\n' "${options[0]}"
+    ;;
+esac

@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/omarchy/bin/omarchy-security-secure-boot"]
+
+[metadata]
+track = "rl"
+category = "security-net"
+difficulty = "hard"
+tags = ["secure-boot", "uefi", "efivars", "state-machine", "shell", "security"]
+source = "https://github.com/omacom/omarchy/pull/21745"
+difficulty_explanation = "omarchy-security-secure-boot assumes SetupMode=1 is the only keyless enrollment state and checks SecureBoot=0 plus boot_chain_ready without checking whether PK exists. On Audit-only firmware (SetupMode absent, or SetupMode=0 with AuditMode=1, SecureBoot=0, and no PK), setup loops back to UEFI instructions, and configured machines with wiped keys claim keys are still enrolled. Tempting fixes fail: treating missing SetupMode as enrollable without checking SecureBoot=0 and !PK lets enrollment run when PK is present or SecureBoot=1; skipping PK checks in handle_configured still claims keys are enrolled after wiping them; forgetting that Audit Mode enrolls a new PK sends users to UEFI firmware reboot instead of a normal reboot; breaking the SetupMode=0 guard for sbctl keys allows User Mode enrollment with missing SetupMode."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120

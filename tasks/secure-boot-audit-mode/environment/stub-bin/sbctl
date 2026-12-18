@@ -1,0 +1,5 @@
+#!/bin/bash
+if [[ "$*" == *"--print-config"* ]]; then
+  echo '{"keydir": "/var/lib/sbctl/keys"}'
+fi
+exit 0
