@@ -1,0 +1,14 @@
+{
+  "extensions": {
+    "commands": {
+      "linux:Alt+Shift+L": {
+        "command_name": "copy-url",
+        "extension": "bcdefghijklmnopabcdefghijklmnopa",
+        "global": false
+      }
+    }
+  },
+  "profile": {
+    "name": "Work"
+  }
+}
