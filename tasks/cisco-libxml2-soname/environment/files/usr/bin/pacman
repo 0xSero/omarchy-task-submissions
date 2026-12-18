@@ -1,0 +1,255 @@
+#!/usr/bin/env python3
+"""Offline stand-in for pacman: just enough to install local packages.
+
+    pacman -U /var/cache/pacman/pkg/<name>-<version>   install or upgrade
+    pacman -Q [name]                                   list installed versions
+    pacman -Qo <file>                                  which package owns a file
+    pacman -Ql <name>                                  files of a package
+
+A package is a directory with a .PKGINFO file and the files it installs.
+What it models from the real pacman:
+  * every file of the package overwrites the file on disk;
+  * files listed as "backup" in .PKGINFO are configuration: if you changed
+    one, your copy is kept and the new one is written next to it as .pacnew;
+  * NoUpgrade and NoExtract in /etc/pacman.conf;
+  * files the old version had and the new one does not are removed;
+  * alpm hooks (.hook files in /usr/share/libalpm/hooks and
+    /etc/pacman.d/hooks, a file in /etc overrides one of the same name)
+    with Type = Path or Package, Operation = Install/Upgrade, When =
+    PreTransaction or PostTransaction, Exec, NeedsTargets. Hooks run sorted
+    by file name.
+"""
+
+import datetime
+import fnmatch
+import hashlib
+import os
+import shlex
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+DB = Path("/var/lib/pacman/local")
+LOG = Path("/var/log/pacman.log")
+HOOK_DIRS = [Path("/usr/share/libalpm/hooks"), Path("/etc/pacman.d/hooks")]
+
+
+def log(kind, message):
+    stamp = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+    with LOG.open("a") as f:
+        f.write(f"[{stamp}] [{kind}] {message}\n")
+
+
+def md5(path):
+    return hashlib.md5(path.read_bytes()).hexdigest()
+
+
+def pkginfo(pkg):
+    info = {"backup": []}
+    for line in (pkg / ".PKGINFO").read_text().splitlines():
+        key, sep, value = line.partition(" = ")
+        if not sep:
+            continue
+        if key == "backup":
+            info["backup"].append(value.strip())
+        else:
+            info[key] = value.strip()
+    return info
+
+
+def pacman_conf_patterns(key):
+    patterns = []
+    conf = Path("/etc/pacman.conf")
+    if conf.exists():
+        for line in conf.read_text().splitlines():
+            line = line.split("#", 1)[0].strip()
+            name, sep, value = line.partition("=")
+            if sep and name.strip() == key:
+                patterns += [p.lstrip("/") for p in value.split()]
+    return patterns
+
+
+def matches(path, patterns):
+    hit = False
+    for pattern in patterns:
+        negate = pattern.startswith("!")
+        if fnmatch.fnmatch(path, pattern.lstrip("!")):
+            hit = not negate
+    return hit
+
+
+def installed(name):
+    d = DB / name
+    if not d.is_dir():
+        return None
+    return {
+        "version": (d / "version").read_text().strip(),
+        "files": (d / "files").read_text().split("\n") if (d / "files").read_text() else [],
+        "backup": dict(l.split("\t") for l in (d / "backup").read_text().splitlines() if l),
+    }
+
+
+def read_hooks():
+    hooks = {}
+    for directory in HOOK_DIRS:
+        if directory.is_dir():
+            for path in sorted(directory.glob("*.hook")):
+                hooks[path.name] = path
+    parsed = []
+    for name in sorted(hooks):
+        path = hooks[name]
+        if path.is_symlink() and os.readlink(path) == "/dev/null":
+            continue
+        triggers, action, section = [], {}, None
+        for raw in path.read_text().splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            if line == "[Trigger]":
+                section = {"Operation": [], "Target": [], "Type": None}
+                triggers.append(section)
+                continue
+            if line == "[Action]":
+                section = action
+                continue
+            key, sep, value = line.partition("=")
+            key, value = key.strip(), value.strip()
+            if section is None:
+                continue
+            if section is action:
+                if key == "Depends":
+                    continue
+                action[key] = value if sep else True
+            elif key in ("Operation", "Target"):
+                section[key].append(value)
+            else:
+                section[key] = value
+        parsed.append((name, triggers, action))
+    return parsed
+
+
+def run_hooks(when, operation, pkgname, paths):
+    failed = False
+    for name, triggers, action in read_hooks():
+        if action.get("When") != when or "Exec" not in action:
+            continue
+        targets = []
+        for trigger in triggers:
+            if operation not in trigger["Operation"]:
+                continue
+            if trigger["Type"] == "Package":
+                if matches(pkgname, trigger["Target"]):
+                    targets.append(pkgname)
+            elif trigger["Type"] in ("Path", "File"):
+                targets += [p for p in paths if matches(p, trigger["Target"])]
+        if not targets:
+            continue
+        description = action.get("Description", name)
+        print(f":: Running {when.replace('Transaction', '-transaction')} hooks...")
+        print(f"   {description}")
+        log("ALPM", f"running '{name}'...")
+        stdin = "\n".join(sorted(set(targets))) + "\n" if action.get("NeedsTargets") else ""
+        result = subprocess.run(shlex.split(action["Exec"]), input=stdin, text=True,
+                                capture_output=True, cwd="/")
+        for line in (result.stdout + result.stderr).splitlines():
+            print(line)
+            log("ALPM-SCRIPTLET", line)
+        if result.returncode != 0:
+            failed = True
+            print(f"error: command failed to execute correctly ({name})")
+            log("ALPM", f"error: command failed to execute correctly ({name})")
+    return failed
+
+
+def install(pkg):
+    pkg = Path(pkg)
+    info = pkginfo(pkg)
+    name, version = info["pkgname"], info["pkgver"]
+    old = installed(name)
+    operation = "Upgrade" if old else "Install"
+    files = sorted(str(p.relative_to(pkg)) for p in pkg.rglob("*")
+                   if p.is_file() and p.name != ".PKGINFO")
+    no_upgrade, no_extract = pacman_conf_patterns("NoUpgrade"), pacman_conf_patterns("NoExtract")
+
+    log("PACMAN", f"Running 'pacman -U {pkg}'")
+    failed = run_hooks("PreTransaction", operation, name, files)
+
+    new_backup = {}
+    for rel in files:
+        src, dst = pkg / rel, Path("/") / rel
+        if matches(rel, no_extract):
+            print(f"warning: {dst} skipped (NoExtract)")
+            continue
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if rel in info["backup"]:
+            new_backup[rel] = md5(src)
+            original = (old or {}).get("backup", {}).get(rel)
+            if dst.exists() and original and md5(dst) != original:
+                if md5(src) in (original, md5(dst)):
+                    continue  # changed by you, unchanged in the package: keep yours
+                shutil.copy2(src, f"{dst}.pacnew")
+                print(f"warning: {dst} installed as {dst}.pacnew")
+                log("ALPM", f"warning: {dst} installed as {dst}.pacnew")
+                continue
+        elif dst.exists() and matches(rel, no_upgrade):
+            shutil.copy2(src, f"{dst}.pacnew")
+            print(f"warning: {dst} installed as {dst}.pacnew")
+            continue
+        if dst.is_symlink() or dst.exists():
+            dst.unlink()
+        shutil.copy2(src, dst)
+
+    for rel in (old or {}).get("files", []):
+        if rel and rel not in files and rel not in info["backup"]:
+            (Path("/") / rel).unlink(missing_ok=True)
+
+    d = DB / name
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "version").write_text(version + "\n")
+    (d / "files").write_text("\n".join(files))
+    (d / "backup").write_text("".join(f"{k}\t{v}\n" for k, v in new_backup.items()))
+    if old:
+        log("ALPM", f"upgraded {name} ({old['version']} -> {version})")
+    else:
+        log("ALPM", f"installed {name} ({version})")
+
+    failed |= run_hooks("PostTransaction", operation, name, files)
+    return 1 if failed else 0
+
+
+def main(argv):
+    if len(argv) >= 2 and argv[0] == "-U":
+        return max(install(p) for p in argv[1:])
+    if argv[:1] == ["-Q"]:
+        names = argv[1:] or sorted(p.name for p in DB.iterdir())
+        for n in names:
+            pkg = installed(n)
+            if not pkg:
+                print(f"error: package '{n}' was not found")
+                return 1
+            print(n, pkg["version"])
+        return 0
+    if argv[:1] == ["-Qo"] and len(argv) == 2:
+        target = str(Path(argv[1]).resolve()).lstrip("/")
+        for d in sorted(DB.iterdir()):
+            pkg = installed(d.name)
+            if target in pkg["files"]:
+                print(f"/{target} is owned by {d.name} {pkg['version']}")
+                return 0
+        print(f"error: No package owns /{target}")
+        return 1
+    if argv[:1] == ["-Ql"] and len(argv) == 2:
+        pkg = installed(argv[1])
+        if not pkg:
+            print(f"error: package '{argv[1]}' was not found")
+            return 1
+        for f in pkg["files"]:
+            print(argv[1], "/" + f)
+        return 0
+    print(__doc__)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

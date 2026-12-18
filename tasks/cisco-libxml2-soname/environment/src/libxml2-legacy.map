@@ -1,0 +1,4 @@
+LIBXML2_2.4.30 {
+  global: xmlParserVersion; xmlInitParser; xmlReadFile; xmlGetTagContent; xmlFreeDoc;
+  local: *;
+};
