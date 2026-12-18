@@ -1,0 +1,19 @@
+[General]
+Name=Galaxy Buds2 Pro
+Class=0x240404
+SupportedTechnologies=BR/EDR;
+Trusted=true
+Blocked=false
+WakeAllowed=true
+Services=0000110b-0000-1000-8000-00805f9b34fb;0000110e-0000-1000-8000-00805f9b34fb;0000111e-0000-1000-8000-00805f9b34fb;
+
+[LinkKey]
+Key=EADC83F8053A4727175AF1C569844652
+Type=4
+PINLength=0
+
+[DeviceID]
+Source=1
+Vendor=1532
+Product=40537
+Version=1

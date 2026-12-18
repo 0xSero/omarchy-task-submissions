@@ -1,0 +1,17 @@
+{
+ "adapter": "3C:21:9C:4A:7E:10",
+ "expected": {
+  "74:45:CE:91:0B:3D": "48B3E1D5A52E1CF7ACC9FD5E7B9BC04E",
+  "F8:DF:15:22:90:6C": "7AFD9094873C5D7EAD13A29140E641A4",
+  "DC:2C:26:6B:3E:81": "81CABA184994B2FEFE51C8F593369439",
+  "C8:4F:0E:73:A5:19": null,
+  "B0:F2:F6:3D:88:12": "F9002F35FD4392E5AC544FB9AC48AE17"
+ },
+ "before": {
+  "74:45:CE:91:0B:3D": "[General]\nName=WH-1000XM5\nClass=0x240404\nSupportedTechnologies=BR/EDR;LE;\nTrusted=true\nBlocked=false\nWakeAllowed=true\nServices=0000110b-0000-1000-8000-00805f9b34fb;0000110e-0000-1000-8000-00805f9b34fb;0000111e-0000-1000-8000-00805f9b34fb;\n\n[IdentityResolvingKey]\nKey=5F02EA255C87F467422B33F67C25FEC9\n\n[LinkKey]\nKey=70AAD213868A3FAD93D3484B522A0C91\nType=4\nPINLength=0\n\n[LongTermKey]\nKey=FD184E782F2BD4BE24356BDE8971A031\nAuthenticated=2\nEncSize=16\nEDiv=35817\nRand=4999917653675227473\n\n[DeviceID]\nSource=1\nVendor=1648\nProduct=5872\nVersion=1\n",
+  "F8:DF:15:22:90:6C": "[General]\nName=JBL Flip 6\nClass=0x240404\nSupportedTechnologies=BR/EDR;\nTrusted=true\nBlocked=false\nWakeAllowed=true\nServices=0000110b-0000-1000-8000-00805f9b34fb;0000110e-0000-1000-8000-00805f9b34fb;0000111e-0000-1000-8000-00805f9b34fb;\n\n[LinkKey]\nKey=7AFD9094873C5D7EAD13A29140E641A4\nType=4\nPINLength=0\n\n[DeviceID]\nSource=1\nVendor=907\nProduct=21757\nVersion=1\n",
+  "DC:2C:26:6B:3E:81": "[General]\nName=Keychron K2\nClass=0x240404\nSupportedTechnologies=BR/EDR;\nTrusted=true\nBlocked=false\nWakeAllowed=true\nServices=0000110b-0000-1000-8000-00805f9b34fb;0000110e-0000-1000-8000-00805f9b34fb;0000111e-0000-1000-8000-00805f9b34fb;\n\n[LinkKey]\nKey=81CABA184994B2FEFE51C8F593369439\nType=4\nPINLength=0\n\n[DeviceID]\nSource=1\nVendor=3432\nProduct=31455\nVersion=1\n",
+  "C8:4F:0E:73:A5:19": "[General]\nName=MX Anywhere 3S\nAppearance=0x03c2\nAddressType=static\nSupportedTechnologies=LE;\nTrusted=true\nBlocked=false\n\n[IdentityResolvingKey]\nKey=0B31D11A7BE858406A243784AB4DF8A8\n\n[LongTermKey]\nKey=04F810A66A490C110223A756CD525C1D\nAuthenticated=0\nEncSize=16\nEDiv=64294\nRand=1108281173210783969\n\n[ConnectionParameters]\nMinInterval=6\nMaxInterval=9\nLatency=44\nTimeout=216\n",
+  "B0:F2:F6:3D:88:12": "[General]\nName=Galaxy Buds2 Pro\nClass=0x240404\nSupportedTechnologies=BR/EDR;\nTrusted=true\nBlocked=false\nWakeAllowed=true\nServices=0000110b-0000-1000-8000-00805f9b34fb;0000110e-0000-1000-8000-00805f9b34fb;0000111e-0000-1000-8000-00805f9b34fb;\n\n[LinkKey]\nKey=EADC83F8053A4727175AF1C569844652\nType=4\nPINLength=0\n\n[DeviceID]\nSource=1\nVendor=1532\nProduct=40537\nVersion=1\n"
+ }
+}

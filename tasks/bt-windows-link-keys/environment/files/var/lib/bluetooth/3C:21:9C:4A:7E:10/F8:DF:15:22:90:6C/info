@@ -1,0 +1,19 @@
+[General]
+Name=JBL Flip 6
+Class=0x240404
+SupportedTechnologies=BR/EDR;
+Trusted=true
+Blocked=false
+WakeAllowed=true
+Services=0000110b-0000-1000-8000-00805f9b34fb;0000110e-0000-1000-8000-00805f9b34fb;0000111e-0000-1000-8000-00805f9b34fb;
+
+[LinkKey]
+Key=7AFD9094873C5D7EAD13A29140E641A4
+Type=4
+PINLength=0
+
+[DeviceID]
+Source=1
+Vendor=907
+Product=21757
+Version=1

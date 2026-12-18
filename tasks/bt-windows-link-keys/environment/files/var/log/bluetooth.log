@@ -1,0 +1,5 @@
+Oct 29 21:40:12 omarchy bluetoothd[871]: profiles/audio/avdtp.c:avdtp_connect_cb() connect to 74:45:CE:91:0B:3D: Permission denied (13)
+Oct 29 21:40:12 omarchy bluetoothd[871]: profiles/audio/a2dp.c:a2dp_sink_connect() a2dp-sink profile connect failed for 74:45:CE:91:0B:3D: Permission denied (13)
+Oct 29 21:41:03 omarchy bluetoothd[871]: src/service.c:btd_service_connect() a2dp-sink profile connect failed for B0:F2:F6:3D:88:12: Permission denied (13)
+Oct 29 21:41:30 omarchy bluetoothd[871]: Authentication attempt without agent
+Oct 29 21:41:30 omarchy bluetoothd[871]: src/adapter.c:bonding_attempt_complete() hci0 bdaddr 74:45:CE:91:0B:3D type 0 status 0x5
