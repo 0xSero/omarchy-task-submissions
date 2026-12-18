@@ -1,0 +1,10 @@
+[Unit]
+Description=Paseo recovery
+PartOf=app-Paseo.scope
+
+[Timer]
+OnActiveSec=15s
+OnUnitActiveSec=15s
+
+[Install]
+WantedBy=default.target

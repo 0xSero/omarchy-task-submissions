@@ -1,0 +1,8 @@
+[Unit]
+Description=Paseo recovery
+BindsTo=app-Paseo.scope
+After=app-Paseo.scope
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /app/recover.py
