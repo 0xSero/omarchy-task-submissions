@@ -1,0 +1,5 @@
+ESP_PATH="/boot"
+
+KERNEL_CMDLINE[default]+="cryptdevice=UUID=0f3c1e52-7a1d-4c2e-9b1a-2d4c5e6f7a8b:root root=/dev/mapper/root zswap.enabled=0 rootflags=subvol=@ rw rootfstype=btrfs"
+KERNEL_CMDLINE[default]+=" quiet splash"
+ENABLE_LIMINE_FALLBACK=yes
