@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Offline stand-in for agy 1.6.0 (unified Google session)."""
+
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
+SESSION = Path.home() / ".gemini" / "antigravity-cli" / "antigravity-oauth-token-unified"
+
+
+def status_email():
+  if "MOCK_AGY_STATUS_EMAIL" in os.environ:
+    return os.environ["MOCK_AGY_STATUS_EMAIL"].strip()
+  try:
+    session = json.loads(SESSION.read_text(encoding="utf-8"))
+  except (OSError, ValueError):
+    return ""
+  return session.get("id_token_email", "") if isinstance(session, dict) else ""
+
+
+def main():
+  args = sys.argv[1:]
+  if args in (["--help"], ["-h"], ["login", "--help"], ["login", "-h"]):
+    print("agy 1.6.0 (unified Google session)")
+    print("  agy login                 Sign in via local OAuth callback")
+    print("  agy login --status        Show unified session status")
+    print("  agy -p /usage --output-format json")
+    return 0
+
+  if args == ["--version"]:
+    print("agy 1.6.0")
+    return 0
+
+  if args == ["acp", "--login"]:
+    print("unified Google session is active; run 'agy login' to sign in again", file=sys.stderr)
+    return 1
+
+  if args == ["login"]:
+    if os.environ.get("MOCK_AGY_LOGIN_FAIL") == "1":
+      print("OAuth callback cancelled", file=sys.stderr)
+      return 1
+    session = {
+      "id_token_email": os.environ.get("MOCK_AGY_LOGIN_EMAIL", "new@example.test"),
+      "user_tier": os.environ.get("MOCK_AGY_LOGIN_TIER", "Ultra"),
+      "access_token": "SECRET_ACCESS_NEW",
+      "refresh_token": "SECRET_REFRESH_NEW",
+    }
+    SESSION.parent.mkdir(parents=True, exist_ok=True)
+    SESSION.write_text(json.dumps(session) + "\n", encoding="utf-8")
+    SESSION.chmod(0o600)
+    print("Signed in via unified Google session.")
+    return 0
+
+  if args == ["login", "--status"]:
+    email = status_email()
+    if email:
+      print(f"Signed in as {email}")
+      return 0
+    print("Not signed in", file=sys.stderr)
+    return 1
+
+  parser = argparse.ArgumentParser(allow_abbrev=False)
+  parser.add_argument("-p", choices=["/usage"], required=True)
+  parser.add_argument("--output-format", choices=["json"], required=True)
+  parser.parse_args(args)
+  if os.environ.get("MOCK_AGY_USAGE_FAIL") == "1":
+    print("upstream error", file=sys.stderr)
+    return 1
+  usage = {"limits": [
+    {"window": "5h", "used_percent": 18},
+    {"window": "weekly", "used_percent": 42},
+  ]}
+  if "MOCK_AGY_USAGE_EMAIL" in os.environ:
+    usage["account"] = os.environ["MOCK_AGY_USAGE_EMAIL"]
+  if "MOCK_AGY_USAGE_TIER" in os.environ:
+    usage["tier"] = os.environ["MOCK_AGY_USAGE_TIER"]
+  print(json.dumps(usage))
+  return 0
+
+
+if __name__ == "__main__":
+  sys.exit(main())
