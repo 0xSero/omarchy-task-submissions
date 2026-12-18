@@ -1,0 +1,13 @@
+{
+  "bar": {
+    "position": "top",
+    "widgets": ["workspaces", "clock", "bluetooth", "network", "power"]
+  },
+  "idle": {
+    "screensaver": 900,
+    "lock": 1200
+  },
+  "lock": {
+    "showClock": true
+  }
+}

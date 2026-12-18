@@ -1,0 +1,68 @@
+#!/bin/bash
+# Simulated desktop session for this container.
+#   session start          start the shell and the user services, as at login
+#   session stop           stop them
+#   session power ac|battery    plug in / unplug the charger
+#   session idle SECONDS   pretend the user was idle that long; prints what the
+#                          shell did (screensaver, lock)
+#   session lock|unlock    lock or unlock the screen
+#   session events         show the session event log
+set -u
+mkdir -p /run/session /run/sim
+case "${1:-}" in
+  start)
+    [[ -f /run/sim/power ]] || echo ac > /run/sim/power
+    if ! omarchy-shell idle status >/dev/null 2>&1; then
+      setsid omarchy-shell-daemon >> /run/session/shell.log 2>&1 < /dev/null &
+      echo $! > /run/session/shell.pid
+      for _ in $(seq 50); do omarchy-shell idle status >/dev/null 2>&1 && break; sleep 0.1; done
+    fi
+    # User services (see ~/.config/systemd/user/*.service)
+    for unit in "$HOME"/.config/systemd/user/*.service; do
+      [[ -f $unit ]] || continue
+      name=$(basename "$unit" .service)
+      pidfile=/run/session/$name.pid
+      [[ -f $pidfile ]] && kill -0 "$(cat "$pidfile")" 2>/dev/null && continue
+      exec_start=$(sed -n 's/^ExecStart=//p' "$unit" | tail -n 1)
+      setsid bash -c "$exec_start" >> "/run/session/$name.log" 2>&1 < /dev/null &
+      echo $! > "$pidfile"
+    done
+    sleep 0.5
+    echo "session started"
+    ;;
+  stop)
+    for pidfile in /run/session/*.pid; do
+      [[ -f $pidfile ]] || continue
+      kill -- "-$(cat "$pidfile")" 2>/dev/null || kill "$(cat "$pidfile")" 2>/dev/null
+      rm -f "$pidfile"
+    done
+    rm -f /run/omarchy-shell.sock
+    ;;
+  power)
+    [[ ${2:-} == ac || ${2:-} == battery ]] || { echo "usage: session power ac|battery" >&2; exit 1; }
+    echo "$2" > /run/sim/power
+    echo "$(date +%FT%T) power: $2" >> /run/session/events.log
+    ;;
+  idle)
+    [[ ${2:-} =~ ^[0-9]+$ ]] || { echo "usage: session idle SECONDS" >&2; exit 1; }
+    python3 - "$2" <<'PY'
+import json, socket, sys
+s = socket.socket(socket.AF_UNIX); s.settimeout(3); s.connect("/run/omarchy-shell.sock")
+s.sendall(json.dumps({"cmd": "simulate-idle", "seconds": int(sys.argv[1])}).encode() + b"\n")
+reply = json.loads(s.makefile().readline())
+events = reply.get("happened", [])
+if not events:
+    print(f"idle {sys.argv[1]}s: nothing happened")
+for e in events:
+    print(f"idle {sys.argv[1]}s: {e['event']} started after {e['after']}s")
+PY
+    ;;
+  lock|unlock)
+    python3 -c "
+import json, socket; s = socket.socket(socket.AF_UNIX); s.connect('/run/omarchy-shell.sock')
+s.sendall(json.dumps({'cmd': '$1'}).encode() + b'\n'); s.makefile().readline()"
+    echo "$(date +%FT%T) $1" >> /run/session/events.log
+    ;;
+  events) cat /run/session/events.log 2>/dev/null ;;
+  *) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+esac

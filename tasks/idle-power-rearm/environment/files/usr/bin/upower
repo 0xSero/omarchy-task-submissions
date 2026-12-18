@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""upower stand-in: `upower --monitor`, `upower -i <device>`, `upower -e`."""
+import sys
+import time
+from pathlib import Path
+
+STATE = Path("/run/sim/power")
+AC = "/org/freedesktop/UPower/devices/line_power_AC"
+BAT = "/org/freedesktop/UPower/devices/battery_BAT0"
+
+
+def online():
+    return STATE.exists() and STATE.read_text().strip() == "ac"
+
+
+args = sys.argv[1:]
+if args == ["-e"]:
+    print(AC)
+    print(BAT)
+elif args[:1] == ["-i"] and args[1:] == [AC]:
+    print(f"  native-path:          AC\n  power supply:         yes\n  line-power\n"
+          f"    online:             {'yes' if online() else 'no'}")
+elif args[:1] == ["-i"] and args[1:] == [BAT]:
+    print(f"  native-path:          BAT0\n  battery\n    state:               "
+          f"{'charging' if online() else 'discharging'}\n    percentage:          64%")
+elif args == ["--monitor"]:
+    print("Monitoring activity from the power daemon. Press Ctrl+C to cancel.", flush=True)
+    last = STATE.stat().st_mtime_ns if STATE.exists() else 0
+    while True:
+        time.sleep(0.1)
+        mtime = STATE.stat().st_mtime_ns if STATE.exists() else 0
+        if mtime != last:
+            last = mtime
+            stamp = time.strftime("%H:%M:%S") + f".{int(time.time() * 1000) % 1000:03d}"
+            print(f"[{stamp}]\tdevice changed:     {AC}", flush=True)
+            print(f"[{stamp}]\tdevice changed:     {BAT}", flush=True)
+else:
+    sys.exit("usage: upower --monitor | -i DEVICE | -e")

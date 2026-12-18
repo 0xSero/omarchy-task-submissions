@@ -1,0 +1,9 @@
+[Unit]
+Description=Switch idle timeouts between AC and battery
+
+[Service]
+ExecStart=/usr/local/bin/idle-power-profile
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
