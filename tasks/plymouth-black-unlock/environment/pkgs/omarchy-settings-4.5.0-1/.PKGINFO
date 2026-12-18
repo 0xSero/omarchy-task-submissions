@@ -1,0 +1,3 @@
+pkgname = omarchy-settings
+pkgver = 4.5.0-1
+backup = etc/plymouth/plymouthd.conf

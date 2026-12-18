@@ -1,0 +1,25 @@
+#!/bin/bash
+# omarchy-plymouth-set <background #rrggbb> <text #rrggbb>
+# Recolors the Omarchy boot splash / disk unlock screen and rebuilds the
+# initramfs so the next boot uses it.
+set -euo pipefail
+if [[ $# -ne 2 || ! $1 =~ ^#[0-9a-fA-F]{6}$ || ! $2 =~ ^#[0-9a-fA-F]{6}$ ]]; then
+  echo "usage: omarchy-plymouth-set '#rrggbb' '#rrggbb'" >&2
+  exit 1
+fi
+rgb() {
+  local hex=${1#\#}
+  printf '%.3f, %.3f, %.3f' "$(bc_div $((16#${hex:0:2})))" "$(bc_div $((16#${hex:2:2})))" "$(bc_div $((16#${hex:4:2})))"
+}
+bc_div() { python3 -c "print($1 / 255)"; }
+bg=$(rgb "$1")
+fg=$(rgb "$2")
+theme=/usr/share/plymouth/themes/omarchy
+cp /usr/share/omarchy/default/plymouth/* "$theme/"
+sed -i -E \
+  -e "s/^Window\.SetBackgroundTopColor\(.*\);/Window.SetBackgroundTopColor($bg);/" \
+  -e "s/^Window\.SetBackgroundBottomColor\(.*\);/Window.SetBackgroundBottomColor($bg);/" \
+  -e "s/^prompt_text_color = \[.*\];/prompt_text_color = [$fg];/" \
+  "$theme/omarchy.script"
+sed -i -E 's/^Theme=.*/Theme=omarchy/' /etc/plymouth/plymouthd.conf
+mkinitcpio -P

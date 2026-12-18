@@ -1,0 +1,11 @@
+[2026-09-02T18:40:12+0200] [PACMAN] Running 'pacman -S omarchy'
+[2026-09-02T18:41:55+0200] [ALPM] installed mkinitcpio (40-2)
+[2026-09-02T18:41:57+0200] [ALPM] installed omarchy-settings (4.3.1-1)
+[2026-10-03T20:11:09+0200] [PACMAN] Running 'pacman -Syu --noconfirm'
+[2026-10-03T20:11:40+0200] [ALPM] upgraded omarchy-settings (4.3.1-1 -> 4.4.3-1)
+[2026-11-05T21:14:03+0100] [PACMAN] Running 'pacman -Syu --noconfirm'
+[2026-11-05T21:14:35+0100] [ALPM] upgraded omarchy-settings (4.4.3-1 -> 4.5.0-1)
+[2026-11-05T21:14:40+0100] [ALPM] running '90-mkinitcpio-install.hook'...
+[2026-11-05T21:14:41+0100] [ALPM-SCRIPTLET] ==> Building image from preset: /etc/mkinitcpio.d/linux.preset: 'default'
+[2026-11-05T21:14:41+0100] [ALPM-SCRIPTLET]   -> Running build hook: [plymouth] theme 'omarchy'
+[2026-11-05T21:14:52+0100] [ALPM-SCRIPTLET] ==> Image generation successful

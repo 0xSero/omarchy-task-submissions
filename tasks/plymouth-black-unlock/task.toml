@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/etc/pacman.conf", "/etc/pacman.d", "/etc/plymouth", "/usr/local", "/usr/share/plymouth", "/usr/share/libalpm", "/usr/share/omarchy", "/boot", "/var/lib/pacman"]
+
+[metadata]
+track = "benchmark"
+category = "sysops"
+difficulty = "hard"
+tags = ["plymouth", "pacman-hooks", "mkinitcpio", "package-ownership", "boot"]
+source = "original"
+difficulty_explanation = "omarchy-settings 4.5 took ownership of the splash theme, so every update overwrites the recolor. Re-running omarchy-plymouth-set fixes only the current boot. Copying the theme once, or NoUpgrade, keeps black but freezes out upstream fixes. A pacman hook that regenerates the theme after 90-mkinitcpio-install leaves the initramfs one update behind."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120

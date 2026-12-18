@@ -1,0 +1,4 @@
+omarchy-settings 4.5.0
+  * The Plymouth boot splash (/usr/share/plymouth/themes/omarchy) is now
+    shipped by this package instead of being copied in at install time.
+  * plymouthd.conf is now shipped by this package.
