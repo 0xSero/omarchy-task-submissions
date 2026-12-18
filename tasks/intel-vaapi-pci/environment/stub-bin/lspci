@@ -1,0 +1,6 @@
+#!/bin/bash
+if [[ -n ${VAAPI_LSPCI_LOG:-} ]]; then
+  printf 'lspci %s\n' "$*" >>"$VAAPI_LSPCI_LOG"
+fi
+echo "00:02.0 VGA compatible controller: Intel Corporation 4th Gen Core Processor Integrated Graphics Controller (rev 06)"
+exit 0

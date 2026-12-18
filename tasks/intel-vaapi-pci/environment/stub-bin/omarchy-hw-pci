@@ -1,0 +1,3 @@
+#!/bin/bash
+# Stand-in for omarchy-hw-pci used by the broken starter script.
+exit 0

@@ -1,0 +1,21 @@
+schema_version = "1.4"
+artifacts = [
+  "/app/omarchy/bin/omarchy-hw-intel-vaapi-driver",
+  "/app/omarchy/install/hardware/intel/video-acceleration.sh",
+]
+
+[metadata]
+track = "rl"
+category = "sysops"
+difficulty = "hard"
+tags = ["hardware", "pci", "intel", "vaapi", "sysfs", "shell"]
+source = "https://github.com/omacom/omarchy/pull/8514"
+difficulty_explanation = "Intel video acceleration setup used an lspci marketing-name regex that misses Haswell and hybrid Intel+NVIDIA GPUs, while a naive hex cutoff (>= 0x1600) misclassifies non-monotonic Intel PCI IDs: GM45 (0x2a42), 4-Series (0x2e22), and Braswell/CherryView (0x22b0-0x22b3) sit above 0x1600 yet require libva-intel-driver (i965); Broxton (0x0a84) sits inside 0x0axx yet requires intel-media-driver (iHD); Bay Trail 0x0f30 and pre-GM45 parts (915/945/G965/GM965/855GM/Atom E6xx/Poulsbo/Pineview, many above 0x2500) are supported by neither driver; and dual-Intel machines (Haswell iGPU + Arc dGPU) need both packages. Reading sysfs instead of lspci avoids waking runtime-suspended GPUs."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120

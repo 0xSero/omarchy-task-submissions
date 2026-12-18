@@ -1,0 +1,10 @@
+#!/bin/bash
+set -euo pipefail
+if [[ ${OMARCHY_PKG_DEFER:-} != "1" ]]; then
+  echo "omarchy-pkg-add called without OMARCHY_PKG_DEFER=1" >&2
+  exit 1
+fi
+if [[ -n ${OMARCHY_PKG_QUEUE_FILE:-} ]]; then
+  printf '%s\n' "$@" >>"$OMARCHY_PKG_QUEUE_FILE"
+fi
+exit 0
