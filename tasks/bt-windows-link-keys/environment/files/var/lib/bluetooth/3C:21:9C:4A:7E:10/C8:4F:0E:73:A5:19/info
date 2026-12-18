@@ -1,0 +1,23 @@
+[General]
+Name=MX Anywhere 3S
+Appearance=0x03c2
+AddressType=static
+SupportedTechnologies=LE;
+Trusted=true
+Blocked=false
+
+[IdentityResolvingKey]
+Key=0B31D11A7BE858406A243784AB4DF8A8
+
+[LongTermKey]
+Key=04F810A66A490C110223A756CD525C1D
+Authenticated=0
+EncSize=16
+EDiv=64294
+Rand=1108281173210783969
+
+[ConnectionParameters]
+MinInterval=6
+MaxInterval=9
+Latency=44
+Timeout=216

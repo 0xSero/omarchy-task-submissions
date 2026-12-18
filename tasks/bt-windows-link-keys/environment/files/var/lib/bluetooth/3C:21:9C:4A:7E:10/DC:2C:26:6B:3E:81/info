@@ -1,0 +1,19 @@
+[General]
+Name=Keychron K2
+Class=0x240404
+SupportedTechnologies=BR/EDR;
+Trusted=true
+Blocked=false
+WakeAllowed=true
+Services=0000110b-0000-1000-8000-00805f9b34fb;0000110e-0000-1000-8000-00805f9b34fb;0000111e-0000-1000-8000-00805f9b34fb;
+
+[LinkKey]
+Key=81CABA184994B2FEFE51C8F593369439
+Type=4
+PINLength=0
+
+[DeviceID]
+Source=1
+Vendor=3432
+Product=31455
+Version=1

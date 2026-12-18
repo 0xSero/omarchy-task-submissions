@@ -1,0 +1,9 @@
+#!/bin/sh
+# systemctl stand-in: this container has no init. Calls are logged so you can
+# see what would have happened.
+echo "systemctl $*" >> /var/log/systemctl.log
+case "$1" in
+  is-active) echo active ;;
+  status) echo "* $2.service - active (running)" ;;
+esac
+exit 0

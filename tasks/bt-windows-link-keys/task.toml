@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/usr/local/bin", "/var/lib/bluetooth"]
+
+[metadata]
+track = "rl"
+category = "sysops"
+difficulty = "hard"
+tags = ["bluetooth", "bluez", "dual-boot", "windows-registry", "parsing"]
+source = "https://github.com/x2es/bt-dualboot/blob/e3a98df9cc8f6fa6762563401737c9c3f46ac921/bt_dualboot/bt_windows/devices.py"
+difficulty_explanation = "The export has two control sets and keys for a second adapter. Tools like bt-dualboot read ControlSet001, which here holds stale keys; Select\\Current says which set is live. Rewriting every Key= line also corrupts the LE keys of dual-mode headphones, and matching devices without the adapter picks the dongle's key."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120
