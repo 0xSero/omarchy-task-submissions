@@ -1,0 +1,22 @@
+schema_version = "1.4"
+artifacts = [
+  "/app/bin/omarchy-notification-send",
+  "/app/bin/omarchy-restart-shell",
+  "/app/bin/omarchy-system-sleep-lock",
+]
+
+[metadata]
+track = "benchmark"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["dbus", "notifications", "flock", "systemd", "shell-restart", "desktop"]
+source = "https://github.com/omacom/omarchy/pull/20673"
+difficulty_explanation = "Unbounded retries or retrying non-ServiceUnknown errors break fail-fast behavior, while retrying without waiting for an active restart burns the short retry budget and still fails. Releasing the restart lock too early leaves notifications racing the old/new shell, and forgetting the sleep-lock retry-disable changes security-warning behavior."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
