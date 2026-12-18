@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/candidates.py","/app/recover.py"]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "hard"
+tags = ["paseo","sqlite","acp","systemd","concurrency"]
+source = "original"
+difficulty_explanation = "A reconnect can overtake the disconnect record, and several hosts reuse agent IDs. Two recovery processes can both select a stale batch before either writes. The budget, cooldown and outbox need one consistent transaction."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
