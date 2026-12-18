@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/etc/default", "/etc/limine-entry-tool.conf", "/boot"]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "hard"
+tags = ["limine", "bootloader", "dual-boot", "migrations", "config-precedence"]
+source = "https://github.com/omacom/omarchy/blob/78a31480bdd40228350c11f4425f8b0ae3b188fc/migrations/1791898365.sh"
+difficulty_explanation = "Two faults from one update hide Windows: the new limine-update ignores the FIND_BOOTLOADERS=yes still sitting in the deprecated /etc/limine-entry-tool.conf, and a migration added quiet: yes. Adding the Windows entry to limine.conf by hand, or deleting the quiet line, looks fixed until the next limine-update or migration run undoes it."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60

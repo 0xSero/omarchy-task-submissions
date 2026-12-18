@@ -1,0 +1,12 @@
+[2026-10-30T19:02:11+0100] [PACMAN] Running 'pacman -Syu --noconfirm'
+[2026-10-30T19:02:40+0100] [ALPM] upgraded linux (6.17.6.arch1-1 -> 6.17.7.arch1-1)
+[2026-10-30T19:02:44+0100] [ALPM] running '90-mkinitcpio-install.hook'...
+[2026-10-30T19:02:58+0100] [ALPM-SCRIPTLET] limine-update: wrote /boot/limine.conf
+[2026-11-05T21:14:03+0100] [PACMAN] Running 'pacman -Syu --noconfirm'
+[2026-11-05T21:14:31+0100] [ALPM] upgraded limine-mkinitcpio-hook (1.41.0-2 -> 1.42.0-1)
+[2026-11-05T21:14:33+0100] [ALPM] upgraded linux (6.17.7.arch1-1 -> 6.18.2.arch1-1)
+[2026-11-05T21:14:35+0100] [ALPM] upgraded omarchy (4.4.3-1 -> 4.5.0-1)
+[2026-11-05T21:14:40+0100] [ALPM] running '90-mkinitcpio-install.hook'...
+[2026-11-05T21:14:52+0100] [ALPM-SCRIPTLET] limine-update: wrote /boot/limine.conf
+[2026-11-05T21:15:20+0100] [OMARCHY] Running migration 1791898365.sh
+[2026-11-05T21:15:20+0100] [OMARCHY] The boot menu now waits 1 second and stays quiet until a key is pressed

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Containers run as root; behave like passwordless sudo.
+exec "$@"
