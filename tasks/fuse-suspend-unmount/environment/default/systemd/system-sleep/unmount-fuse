@@ -1,0 +1,27 @@
+#!/bin/bash
+# Broken starting sleep hook: unmounts any fuse* mount without -r/unescaping,
+# lacks fusermount fallback, and blocks synchronously on post.
+set -e
+
+MOUNTS_FILE="${OMARCHY_MOUNTS_FILE:-/proc/mounts}"
+RUN_USER_DIR="${OMARCHY_RUN_USER_DIR:-/run/user}"
+POST_DELAY="${OMARCHY_POST_DELAY:-5}"
+
+if [[ ${1:-} == "pre" ]]; then
+  while read _ mountpoint fstype _; do
+    if [[ $fstype == fuse* ]]; then
+      fusermount3 -uz "$mountpoint"
+    fi
+  done < "$MOUNTS_FILE"
+fi
+
+if [[ ${1:-} == "post" ]]; then
+  sleep "$POST_DELAY"
+  for uid_dir in "$RUN_USER_DIR"/*; do
+    uid=$(basename "$uid_dir")
+    sudo -u "#$uid" env \
+      DBUS_SESSION_BUS_ADDRESS="unix:path=$uid_dir/bus" \
+      XDG_RUNTIME_DIR="$uid_dir" \
+      systemctl --user restart gvfs-daemon.service
+  done
+fi

@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/omarchy/default/systemd/system-sleep/unmount-fuse"]
+
+[metadata]
+track = "rl"
+category = "sysops"
+difficulty = "hard"
+tags = ["systemd", "suspend", "fuse", "gvfs", "mounts", "shell"]
+source = "https://github.com/omacom/omarchy/pull/4940"
+difficulty_explanation = "Before suspend/hibernate, gvfsd-fuse mounts can wedge the kernel freezer in D-state, while restarting gvfs-daemon synchronously on post blocks systemd while user.slice is still frozen. Tempting fixes fail: omitting -r on read destroys octal escapes (\\040) in /proc/mounts paths with spaces; matching any fuse* fstype unmounts fusectl or fuse.portal; omitting fusermount3 -> fusermount fallback breaks systems with only fusermount; letting a single failed unmount exit non-zero aborts remaining unmounts or fails the sleep hook; running systemctl --user restart synchronously on post blocks resume instead of returning immediately in the background; skipping the -S socket check targets inactive /run/user entries."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120
