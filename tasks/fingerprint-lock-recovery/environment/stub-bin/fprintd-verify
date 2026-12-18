@@ -1,0 +1,5 @@
+#!/bin/bash
+if [[ -w /var/lib/omarchy-fp-test/calls.log ]]; then
+  printf 'fprintd-verify %s\n' "$*" >>/var/lib/omarchy-fp-test/calls.log
+fi
+exit 0

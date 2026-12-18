@@ -1,0 +1,23 @@
+schema_version = "1.4"
+artifacts = [
+  "/app/omarchy/bin/omarchy-apply-lock",
+  "/app/omarchy/bin/omarchy-setup-security-fingerprint",
+  "/app/omarchy/bin/omarchy-remove-security-fingerprint",
+  "/app/omarchy/default/systemd/system-sleep/fprintd-resume",
+]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "hard"
+tags = ["fingerprint", "pam", "systemd", "lock-screen", "suspend-resume", "shell"]
+source = "https://github.com/omacom/omarchy/pull/7158"
+difficulty_explanation = "Four interacting faults break fingerprint lock-screen setup and post-suspend recovery across omarchy-apply-lock, omarchy-setup-security-fingerprint, omarchy-remove-security-fingerprint, and the fprintd-resume sleep hook. Tempting fixes fail: matching 'finger' in fprintd-list treats 'has no fingers enrolled' as enrolled; deleting PAM on any non-matching output wipes working fingerprint unlock on transient D-Bus probe errors; leaving omarchy-setup-security-fingerprint writing PAM directly skips resume recovery and reports success when lock PAM was not confirmed; omitting cleanup in omarchy-remove-security-fingerprint leaves orphaned sleep hooks and timeout drop-ins; calling blocking systemctl restart or running on 'pre' in fprintd-resume stalls suspend/resume while user.slice is frozen; unconditionally running systemctl daemon-reload when no drop-in existed breaks install chroots."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120
