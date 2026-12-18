@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/admission.py","/app/broker.py"]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "hard"
+tags = ["gpupark","user-services","leases","timers"]
+source = "original"
+difficulty_explanation = "A wake-up from a previous idle period can start the resident model over a replacement job. Queue timeouts, freed memory and delayed completions all use different identities."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
