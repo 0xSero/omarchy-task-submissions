@@ -1,0 +1,10 @@
+{
+  "file": "shell/Ui/KeyboardPanel.qml",
+  "edits": [
+    {
+      "find": "    height: root.height\n",
+      "replace": "    height: root.height - keyboard.height\n",
+      "count": 1
+    }
+  ]
+}

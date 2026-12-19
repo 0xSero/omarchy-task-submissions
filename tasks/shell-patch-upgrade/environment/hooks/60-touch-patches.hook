@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = omarchy
+
+[Action]
+Description = Applying touch patches to Omarchy
+When = PostTransaction
+Exec = /app/bin/omarchy-touch-patches

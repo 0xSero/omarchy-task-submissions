@@ -1,0 +1,10 @@
+{
+  "file": "shell/Ui/Night Light.qml",
+  "edits": [
+    {
+      "find": "  property int step: 1\n",
+      "replace": "  property int step: 5\n",
+      "count": 1
+    }
+  ]
+}

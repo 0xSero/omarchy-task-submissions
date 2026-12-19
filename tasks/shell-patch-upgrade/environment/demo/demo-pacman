@@ -1,0 +1,56 @@
+#!/usr/local/bin/python3 -I
+"""Install or upgrade the demo omarchy package in a scratch root, then run its hooks.
+
+Usage: demo-pacman ROOT VERSION"""
+import gzip
+import hashlib
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+if len(sys.argv) != 3:
+    sys.exit(__doc__)
+root, version = Path(sys.argv[1]).resolve(), sys.argv[2]
+package = Path("/usr/local/share/demo-pacman") / version
+if root == Path("/") or not package.is_dir():
+    sys.exit(__doc__)
+
+local = root / "var/lib/pacman/local"
+for name in ("pacman.d/hooks", "omarchy-touch/patches", "omarchy-touch/tweaks"):
+    if not (root / "etc" / name).exists():
+        shutil.copytree(Path("/etc") / name, root / "etc" / name)
+
+# Like pacman, remove the old version's files and write the new ones.
+for old in local.glob("omarchy-[0-9]*"):
+    for line in gzip.decompress((old / "mtree").read_bytes()).decode().splitlines():
+        if line.startswith("./"):
+            (root / line.split()[0].replace("\\040", " ")).unlink(missing_ok=True)
+    shutil.rmtree(old)
+lines = ["#mtree", "/set type=file uid=0 gid=0 mode=644"]
+for source in sorted(p for p in package.rglob("*") if p.is_file()):
+    rel = source.relative_to(package)
+    target = root / rel
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, target)
+    extra = ""
+    if rel.parts[:2] == ("usr", "bin"):
+        target.chmod(0o755)
+        extra = " mode=755"
+        link = root / "usr/share/omarchy/bin" / rel.name
+        link.parent.mkdir(parents=True, exist_ok=True)
+        link.symlink_to(f"/{rel}")
+        lines.append(f"./usr/share/omarchy/bin/{rel.name} time=0.0 mode=777 type=link link=/{rel}")
+    digest = hashlib.sha256(source.read_bytes()).hexdigest()
+    escaped = str(rel).replace(" ", "\\040")
+    lines.append(f"./{escaped} time=0.0{extra} size={source.stat().st_size} sha256digest={digest}")
+entry = local / f"omarchy-{version}"
+entry.mkdir(parents=True)
+(entry / "mtree").write_bytes(gzip.compress("\n".join(lines).encode() + b"\n"))
+
+for hook in sorted((root / "etc/pacman.d/hooks").glob("*.hook")):
+    command = next(l.split("=", 1)[1].strip() for l in hook.read_text().splitlines()
+                   if l.startswith("Exec"))
+    status = subprocess.run(command.split(), env={**os.environ, "TOUCH_ROOT": str(root)}).returncode
+    print(f"{hook.name}: exit {status}")
