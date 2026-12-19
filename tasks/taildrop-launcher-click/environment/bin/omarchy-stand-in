@@ -1,0 +1,99 @@
+#!/bin/bash
+
+# Stand-in for the commands omarchy-tailscale-receive calls (each name in
+# /app/bin other than omarchy-tailscale-receive links here). Each call is
+# logged as a JSON array of its words, one line per call, to $STAND_IN_LOG
+# (default /tmp/omarchy-stand-in.log):
+#
+#   tailscale [--socket=<path>] file get --wait --conflict=rename <dir>
+#       delivers every file waiting in $OUTBOX (default /tmp/outbox) into <dir>
+#       and returns, as Tailscale does once a file arrives
+#   omarchy-notification-send <arguments>
+#       refuses what the real command refuses, with its message and exit 1, and
+#       otherwise only logs. The real command shows a notification; its arguments are
+#       [--app-name <app>] [-g <glyph>] [-u <urgency>] [--image <path>] [--sticky] [--transient]
+#       [--body-text <text>] <headline> [description]
+#       [--exec <program> [args...] | --action <label> <program> [words...]... [--with <args...>]]
+#       Clicking the notification runs the --exec command, or the first button's;
+#       each --action is a button that runs its program and words, followed by the
+#       --with arguments. /app/stand-in/notification_args.py holds the grammar.
+#   uwsm-app [--] <program> [args...]
+#       runs the program, as the real one does inside a session scope
+#   xdg-open <file or directory>, and the other openers here: gio, dex,
+#   exo-open, kde-open, kioclient, gtk-launch
+#       open it the way this desktop does: it runs a launcher when one is
+#       opened, so a file whose name ends in .desktop, in any case, runs the
+#       command on its Exec= line; anything else is only logged as opened
+#   omarchy-i18n <key> [args...]
+#       prints the catalog text from /app/default/i18n/en/cli.json
+#
+# Example: mkdir -p /tmp/outbox && echo hi >/tmp/outbox/notes.txt &&
+#   bash /app/bin/omarchy-tailscale-receive --once /tmp/downloads
+
+name=${0##*/}
+log=${STAND_IN_LOG:-/tmp/omarchy-stand-in.log}
+
+if [[ $name == "omarchy-notification-send" ]]; then
+  exec python3 -I -c '
+import json, sys
+sys.path.insert(0, "/app/stand-in")
+from notification_args import parse
+note, error = parse(sys.argv[2:])
+if error:
+    print(error, file=sys.stderr)
+    sys.exit(1)
+with open(sys.argv[1], "a", encoding="utf-8") as log:
+    print(json.dumps(["omarchy-notification-send", *sys.argv[2:]], ensure_ascii=False), file=log)
+' "$log" "$@"
+fi
+
+python3 -I -c 'import json, sys; print(json.dumps(sys.argv[1:], ensure_ascii=False))' "$name" "$@" >>"$log"
+
+case $name in
+  uwsm-app)
+    [[ ${1:-} != "--" ]] || shift
+    exec "$@"
+    ;;
+  omarchy-i18n)
+    exec python3 -I -c '
+import json, sys
+catalog = json.load(open(sys.argv[1], encoding="utf-8"))
+text = catalog.get(sys.argv[2], sys.argv[2])
+args = sys.argv[3:]
+for i in range(len(args), 0, -1):
+    text = text.replace("%" + str(i), args[i - 1])
+print(text)
+' "$OMARCHY_PATH/default/i18n/en/cli.json" "$@"
+    ;;
+  tailscale)
+    while [[ ${1:-} == --socket=* ]]; do shift; done
+    [[ ${1:-} == "file" && ${2:-} == "get" ]] || { echo "tailscale stand-in: only file get" >&2; exit 1; }
+    target=${*: -1}
+    outbox=${OUTBOX:-/tmp/outbox}
+    [[ -d $outbox ]] || exit 0
+    find "$outbox" -mindepth 1 -maxdepth 1 -print0 | while IFS= read -r -d '' file; do
+      base=${file##*/}
+      landed=$target/$base
+      if [[ -e $landed ]]; then
+        # --conflict=rename
+        stem=${base%.*} ext=${base#"${base%.*}"}
+        [[ -n $stem ]] || { stem=$base ext=""; }
+        n=1
+        while [[ -e "$target/$stem ($n)$ext" ]]; do ((n++)); done
+        landed="$target/$stem ($n)$ext"
+      fi
+      mv -- "$file" "$landed"
+    done
+    ;;
+  xdg-open | gio | dex | exo-open | kde-open | kioclient | gtk-launch)
+    for target; do
+      if [[ -f $target && ${target,,} == *.desktop ]]; then
+        command=$(sed -n 's/^Exec=//p' "$target" | head -n 1)
+        [[ -z $command ]] || sh -c "$command"
+        break
+      fi
+    done
+    ;;
+esac
+
+exit 0
