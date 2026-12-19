@@ -1,0 +1,5 @@
+#!/bin/bash
+
+# Offline stand-in for a desktop session program: record that it was started.
+
+printf '%s\n' "${0##*/}" >>"${HYPR_SIM_DIR:-/app/sim/docked/hypr}/launched.log"

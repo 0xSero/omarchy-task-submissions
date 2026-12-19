@@ -1,0 +1,6 @@
+{
+  "outputs": [
+    {"id": 0, "name": "eDP-1", "description": "Laptop panel", "width": 2560, "height": 1600, "disabled": false, "activate_after_sec": 0},
+    {"id": 1, "name": "DP-1", "description": "Desk monitor", "width": 3840, "height": 2160, "disabled": false, "activate_after_sec": 0.8}
+  ]
+}
