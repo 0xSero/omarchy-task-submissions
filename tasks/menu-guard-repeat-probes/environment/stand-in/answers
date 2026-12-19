@@ -1,0 +1,12 @@
+# <status> <command line> [=> <output>]: an x86 laptop with a touchpad.
+0 omarchy-hw-x86
+1 omarchy-hw-aarch64
+0 omarchy-hw-laptop
+0 omarchy-hw-touchpad
+1 omarchy-hw-touchscreen
+1 omarchy-hw-hybrid-gpu
+1 omarchy-hw-dell-xps-haptic-touchpad
+0 omarchy-hw-tpm2
+0 omarchy-sudo-docker --configured
+0 omarchy-dns => Cloudflare
+0 omarchy-default-browser => chromium
