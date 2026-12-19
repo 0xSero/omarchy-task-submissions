@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/src/LinuxDMABUF.cpp"]
+
+[metadata]
+track = "benchmark"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["hyprland", "quickshell", "chromium", "drm", "dmabuf", "vmwgfx", "cpp"]
+source = "https://github.com/hyprwm/Hyprland/discussions/12966"
+difficulty_explanation = "Hyprland renders normally while accelerated clients fail during imported-buffer cleanup. Ignoring a release failure, applying the VMware ioctl to all drivers, or caching device metadata globally can make one client work while leaking handles, corrupting another device or hiding invalid buffers."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
