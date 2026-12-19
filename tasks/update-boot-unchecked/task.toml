@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/bin/omarchy-update"]
+
+[metadata]
+track = "benchmark"
+category = "sysops"
+difficulty = "hard"
+tags = ["update", "bash", "traps", "signals", "boot"]
+source = "https://github.com/omacom/omarchy/pull/15160"
+difficulty_explanation = "A warning in the ERR trap covers a failed migration but not Ctrl-C, which leaves through the signal traps, nor a sudo prompt lost inside a function, where set -e exits without the ERR trap. Armed before the upgrade it warns about packages that were never installed; cleared before the boot check it misses an interruption during the check."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 180

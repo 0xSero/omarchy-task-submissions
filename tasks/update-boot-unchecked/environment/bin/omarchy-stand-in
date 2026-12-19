@@ -1,0 +1,102 @@
+#!/bin/bash
+
+# Stand-in for every command omarchy-update calls (each name in /app/bin other
+# than omarchy-update links here). Real Omarchy upgrades packages, runs
+# migrations and checks boot files; this one logs each call, one line per call,
+# to $OMARCHY_STAND_IN_LOG and acts out the scenario set in the environment:
+#
+#   FAIL_STEP=<command line>    calls that start with it fail with FAIL_STATUS (default 17)
+#   FAIL_AFTER=<command line>   ...but only once a call starting with this one was logged
+#   SIGNAL_STEP=<command line>  the first such call sends the update SIGNAL (default TERM)
+#                               and dies of it too, as with Ctrl-C in a terminal
+#   BOOT_CHECK=0                the platform has no boot check (x86, plain aarch64)
+#   BOOT_CHECK=missing          a Mac without its boot package: resolving exits 3 and
+#                               omarchy-update-boot only warns
+#   BOOT_CHECK=after-upgrade    the boot package arrives with the system package upgrade
+#   BOOT_FAIL=1                 the boot check runs and finds bad boot files
+#
+# Example: FAIL_STEP=omarchy-migrate bash /app/bin/omarchy-update -y
+
+name=${0##*/}
+log=${OMARCHY_STAND_IN_LOG:-/tmp/omarchy-stand-in.log}
+call="$name${*:+ $*}"
+
+logged() {
+  local line
+  [[ -e $log ]] || return 1
+  while IFS= read -r line; do
+    [[ $line == "$1"* ]] && return 0
+  done <"$log"
+  return 1
+}
+
+boot_check_present() {
+  case ${BOOT_CHECK:-1} in
+    0 | missing) return 1 ;;
+    after-upgrade) logged omarchy-update-system-pkgs ;;
+    *) return 0 ;;
+  esac
+}
+
+# Like the real dispatcher, which exits 3 on a Mac without the boot package.
+boot_package_missing() {
+  [[ ${BOOT_CHECK:-1} == "missing" ]] || { [[ ${BOOT_CHECK:-1} == "after-upgrade" ]] && ! logged omarchy-update-system-pkgs; }
+}
+
+if [[ $name == "omarchy-i18n" ]]; then
+  [[ ${1:-} != "--count" ]] || shift 2
+  exec python3 -I -c '
+import json, sys
+catalog = json.load(open(sys.argv[1], encoding="utf-8"))
+text = catalog.get(sys.argv[2], sys.argv[2])
+args = sys.argv[3:]
+for i in range(len(args), 0, -1):
+    text = text.replace("%" + str(i), args[i - 1])
+print(text)
+' "$OMARCHY_PATH/default/i18n/en/cli.json" "$@"
+fi
+
+failing=0
+if [[ -n ${FAIL_STEP:-} && $call == "$FAIL_STEP"* ]] && { [[ -z ${FAIL_AFTER:-} ]] || logged "$FAIL_AFTER"; }; then
+  failing=1
+fi
+
+printf '%s\n' "$call" >>"$log"
+
+if [[ -n ${SIGNAL_STEP:-} && $call == "$SIGNAL_STEP"* && ! -e $log.signalled.$PPID ]]; then
+  : >"$log.signalled.$PPID"
+  kill -s "${SIGNAL:-TERM}" "$PPID"
+  exit $((128 + $(kill -l "${SIGNAL:-TERM}")))
+fi
+
+if (( failing )); then
+  echo "$name: failed" >&2
+  exit "${FAIL_STATUS:-17}"
+fi
+
+case $name in
+  sudo)
+    while [[ ${1:-} == -* ]]; do shift; done
+    (( $# )) || exit 0
+    exec "$@"
+    ;;
+  omarchy-lifecycle-dispatch)
+    if [[ ${1:-} == "--resolve" && ${2:-} == "update-verify" ]]; then
+      if boot_package_missing; then
+        echo "Error: update-verify on aarch64-apple needs omarchy-mac-boot, which is not installed" >&2
+        exit 3
+      fi
+      ! boot_check_present || echo /usr/lib/omarchy/mac-boot/update-verify
+    fi
+    ;;
+  omarchy-update-boot)
+    if boot_package_missing; then
+      echo "omarchy-update-boot: omarchy-mac-boot is not installed; the boot files were not verified" >&2
+    elif boot_check_present && [[ ${BOOT_FAIL:-0} == "1" ]]; then
+      echo "omarchy-update-boot: the boot files do not match the installed kernel" >&2
+      exit 1
+    fi
+    ;;
+esac
+
+exit 0
