@@ -1,0 +1,20 @@
+schema_version = "1.4"
+artifacts = [
+  "/app/bin/omarchy-update-system-pkgs-when-conflicted",
+]
+
+[metadata]
+track = "benchmark"
+category = "sysops"
+difficulty = "hard"
+tags = ["pacman", "omarchy-update", "file-conflicts", "rollback", "bash"]
+source = "https://github.com/omacom/omarchy/issues/13290"
+difficulty_explanation = "Broadening the package-name regex fixes owe, but a fix that drops the end anchor quarantines package-owned files, a fix that skips pacman -Qo moves live files, and a fix that moves paths one at a time can leave a half-cleared upgrade or strand data in quarantine after a failed retry."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120
