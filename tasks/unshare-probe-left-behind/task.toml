@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/test/shell.d/windows-vm-mount-boundary-test.sh", "/app/test/shell.d/base-test.sh"]
+
+[metadata]
+track = "benchmark"
+category = "sysops"
+difficulty = "medium"
+tags = ["tests", "bash", "unshare", "user-namespaces", "processes"]
+source = "https://github.com/omacom/omarchy/pull/14790"
+difficulty_explanation = "The leftover is unshare's id-mapping helper, forked before unshare(2) and blocked for good when the call fails. Silencing the probe frees the pipe but keeps the process; reaping unshare processes by name, command line, orphan status or start time stops other tests' ones; probing with --map-root-user alone breaks a machine without subordinate ids. The fix asks for the namespaces without mappings first, or reaps only the helper it started."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120
