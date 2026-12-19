@@ -1,0 +1,69 @@
+#!/bin/bash
+set -euo pipefail
+
+action="${1:-}"
+device_path="${2:-}"
+address="${3:-}"
+
+[[ -n $action && -n $device_path ]] || {
+  echo "Usage: bluetooth-device-action <pair|connect|disconnect|forget> <object_path> [address]" >&2
+  exit 2
+}
+
+active_control_pid=""
+
+cancel_active_control() {
+  trap - INT TERM HUP
+  if [[ -n $active_control_pid ]]; then
+    kill -TERM "$active_control_pid" >/dev/null 2>&1 || true
+    wait "$active_control_pid" >/dev/null 2>&1 || true
+  fi
+  if [[ $action == pair || $action == connect ]]; then
+    if [[ $action == pair ]]; then
+      busctl call org.bluez "$device_path" org.bluez.Device1 CancelPairing >/dev/null 2>&1 || true
+    fi
+    # Bug: ignores Disconnect errors and always exits 130.
+    busctl call org.bluez "$device_path" org.bluez.Device1 Disconnect >/dev/null 2>&1 || true
+  fi
+  exit 130
+}
+
+trap cancel_active_control INT TERM HUP
+
+run_busctl() {
+  busctl "$@" &
+  active_control_pid=$!
+  local status=0
+  wait "$active_control_pid" || status=$?
+  active_control_pid=""
+  return "$status"
+}
+
+trust_device() {
+  run_busctl set-property org.bluez "$device_path" org.bluez.Device1 Trusted b true
+}
+
+case "$action" in
+pair)
+  run_busctl call org.bluez "$device_path" org.bluez.Device1 Pair
+  # Bug: unconditionally trusts even if BlueZ saved no bond.
+  trust_device
+  run_busctl call org.bluez "$device_path" org.bluez.Device1 Connect
+  ;;
+connect)
+  run_busctl call org.bluez "$device_path" org.bluez.Device1 Connect
+  # Bug: silently re-enables Trusted on ordinary reconnects.
+  trust_device
+  ;;
+disconnect)
+  run_busctl call org.bluez "$device_path" org.bluez.Device1 Disconnect
+  ;;
+forget)
+  # Bug: hardcodes hci0 instead of deriving the adapter from device_path.
+  run_busctl call org.bluez /org/bluez/hci0 org.bluez.Adapter1 RemoveDevice o "$device_path"
+  ;;
+*)
+  echo "Unknown action: $action" >&2
+  exit 2
+  ;;
+esac

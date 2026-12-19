@@ -1,0 +1,22 @@
+schema_version = "1.4"
+artifacts = [
+  "/app/lib/bluetooth_select.py",
+  "/app/bin/bluetooth-device-action",
+  "/app/bin/audio-profile-set",
+]
+
+[metadata]
+track = "benchmark"
+category = "plugins-apps"
+difficulty = "hard"
+tags = ["bluetooth", "bluez", "pipewire", "audio", "shell", "concurrency"]
+source = "https://github.com/luoshuu/omarchy-bluetooth-audio/pull/7"
+difficulty_explanation = "Six faults span endpoint matching, D-Bus device actions, signal cleanup, locking, and PipeWire profile confirmation. Treating failed source reads as empty passes A2DP checks falsely, matching by MAC drops the wrong adapter on multi-adapter hosts, and ignoring disconnect failures hides wedged BlueZ state."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 90
