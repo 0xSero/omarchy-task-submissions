@@ -1,0 +1,40 @@
+#!/bin/bash
+name=${0##*/}
+log=${THEME_TASK_LOG:-/dev/null}
+
+case $name in
+  hyprctl)
+    echo '{"bool":true}'
+    ;;
+  owe)
+    if [[ ${1:-} == status ]]; then
+      echo '{"intro":false}'
+      exit 0
+    fi
+    exit 1
+    ;;
+  omarchy-shell)
+    line="omarchy-shell"
+    for arg in "$@"; do
+      line+=" $arg"
+    done
+    printf '%s\n' "$line" >>"$log"
+    case "${2:-}" in
+      themeIntroBusy | themeIntroCoverStatus) echo idle ;;
+      themeIntroStatus) echo done ;;
+    esac
+    exit 0
+    ;;
+  omarchy-theme-bg-boot-intro)
+    if [[ ${1:-} == --resolve-only && ${THEME_TASK_INTRO:-0} == 1 ]]; then
+      printf '%s\n' "${2%/*}/intro.mp4"
+    fi
+    exit 0
+    ;;
+  omarchy-i18n)
+    printf '%s\n' "${1:-}"
+    ;;
+  *)
+    printf '%s %s\n' "$name" "$*" >>"$log"
+    ;;
+esac

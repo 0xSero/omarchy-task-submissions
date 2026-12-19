@@ -1,0 +1,22 @@
+schema_version = "1.4"
+artifacts = [
+  "/app/omarchy/bin/omarchy-theme-set",
+  "/app/omarchy/bin/omarchy-theme-set-templates",
+  "/app/omarchy/bin/omarchy-theme-set-glass",
+]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "hard"
+tags = ["themes", "templates", "rollback", "transactions", "symlinks", "shell"]
+source = "https://github.com/omacom/omarchy/pull/21295"
+difficulty_explanation = "When omarchy-theme-set-templates fails (for example on an unreadable template, missing built-in template, or write error), omarchy-theme-set ignores the error and swaps in the half-rendered theme, corrupting active configs and leaving prepared background intro covers or transition snapshots stranded. Meanwhile, a stale dangling symlink in ~/.config/omarchy/themed must be ignored (falling back to the built-in template) rather than freezing switches, while missing built-in templates and unreadable existing templates must fail, awk getline errors must propagate instead of silently skipping files, and omarchy-theme-set-glass must reject read-only targets on live updates while atomically updating staged files."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120
