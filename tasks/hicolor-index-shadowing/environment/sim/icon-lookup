@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""icon-lookup NAME [SIZE] [--scale N] [--search-path DIR]...
+
+Print the file GTK/Qt would load for an icon name from the hicolor theme,
+or 'missing'. --search-path adds an application's own icon directory.
+"""
+
+import sys
+
+sys.path.insert(0, "/opt/desktop-sim")
+import iconlookup  # noqa: E402
+
+
+def main(argv):
+    extra, scale, pos = [], 1, []
+    it = iter(argv)
+    for arg in it:
+        if arg == "--search-path":
+            extra.append(next(it))
+        elif arg == "--scale":
+            scale = int(next(it))
+        elif arg in {"-h", "--help"}:
+            print(__doc__.strip())
+            return 0
+        else:
+            pos.append(arg)
+    if not pos:
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+    size = int(pos[1]) if len(pos) > 1 else 16
+    bases = iconlookup.base_dirs(extra)
+    index, subdirs = iconlookup.load_theme(bases)
+    print(f"theme index: {index} ({len(subdirs)} directories)", file=sys.stderr)
+    path = iconlookup.lookup(pos[0], size, scale, extra)
+    print(path or "missing")
+    return 0 if path else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

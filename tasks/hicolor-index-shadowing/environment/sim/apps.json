@@ -1,0 +1,40 @@
+{
+  "telegram": {
+    "title": "Telegram Desktop (Flatpak) - tray icon drawn by the Omarchy shell (Qt)",
+    "search_paths": [],
+    "icons": [
+      ["tray: idle", "org.telegram.desktop-symbolic", 22],
+      ["tray: unread", "org.telegram.desktop-attention-symbolic", 22],
+      ["tray: muted", "org.telegram.desktop-mute-symbolic", 22],
+      ["launcher", "org.telegram.desktop", 48]
+    ]
+  },
+  "pinta": {
+    "title": "Pinta 3.1 (GTK 4)",
+    "search_paths": ["/usr/share/pinta/icons"],
+    "icons": [
+      ["toolbox: pencil", "tool-pencil-symbolic", 24],
+      ["toolbox: paint brush", "tool-paintbrush-symbolic", 24],
+      ["toolbox: eraser", "tool-eraser-symbolic", 24],
+      ["toolbox: color picker", "tool-colorpicker-symbolic", 24],
+      ["toolbox: ellipse", "tool-ellipse-symbolic", 24],
+      ["layers: add layer", "layers-add-layer-symbolic", 16],
+      ["layers: duplicate", "layers-duplicate-layer-symbolic", 16],
+      ["image: rotate 90", "image-rotate-90cw-symbolic", 16],
+      ["adjustments: sepia", "adjustments-sepia", 16],
+      ["adjustments: curves", "adjustments-curves", 16],
+      ["effects: ink sketch", "effects-artistic-inksketch", 16],
+      ["launcher", "pinta", 48]
+    ]
+  },
+  "blueman": {
+    "title": "Blueman applet (GTK 3) - Bluetooth tray icon",
+    "search_paths": [],
+    "icons": [
+      ["tray: on", "blueman-tray", 22],
+      ["tray: off", "blueman-disabled", 22],
+      ["tray: connected", "blueman-active", 22],
+      ["launcher", "blueman", 48]
+    ]
+  }
+}
