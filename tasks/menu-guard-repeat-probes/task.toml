@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/shell/plugins/menu/MenuModel.js"]
+
+[metadata]
+track = "benchmark"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["menu", "javascript", "bash", "performance", "process-spawning"]
+source = "https://github.com/omacom/omarchy/pull/16645"
+difficulty_explanation = "The guards run in eight background subshells, so a memo set inside one never reaches the others. Taking every repeated command breaks answers or starts processes no row would: one behind && on a desktop, one feeding a pipe, the package and command helpers that bash answers as functions, and a guard that reads $? unless its whole status is replayed. Only the exit status may be shared, whatever the command prints, a negated or chained guard has to keep its logic, and the model is asked again and again by the same long-running shell."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 150

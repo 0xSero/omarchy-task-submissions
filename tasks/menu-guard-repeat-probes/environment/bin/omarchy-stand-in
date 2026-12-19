@@ -1,0 +1,57 @@
+#!/bin/bash
+
+# Stand-in for every command a menu guard runs (each name in /app/bin other
+# than this one links here; link more names to try other guards). Real Omarchy
+# probes the hardware, the shell and the system; this one logs each start, one
+# line per start, to $STAND_IN_LOG (default /tmp/omarchy-stand-in.log) and
+# answers from the file $ANSWERS (default /app/stand-in/answers):
+#
+#   <status> <command line>             exits with <status>
+#   <status> <command line> => <text>   prints <text>, then exits with <status>
+#
+# A command line, the name and its arguments joined by single spaces, that the
+# file does not list exits 1 and prints nothing.
+#
+# pacman -Qq, -Qi and -Q answer from $PACKAGES (installed package names,
+# space-separated), which is what the menu's package helpers read; so do the
+# omarchy-pkg-present and omarchy-pkg-missing commands themselves.
+#
+# Example:
+#   node -e '
+#     const menu = require("/app/shell/plugins/menu/MenuModel.js")
+#     process.stdout.write(menu.guardScript({ a: { when: "omarchy-hw-x86" }, b: { when: "! omarchy-hw-x86" } }))
+#   ' | STAND_IN_LOG=/tmp/starts bash; sort /tmp/starts | uniq -c
+
+name=${0##*/}
+log=${STAND_IN_LOG:-/tmp/omarchy-stand-in.log}
+call="$name${*:+ $*}"
+printf '%s\n' "$call" >>"$log"
+
+read -r -a packages <<<"${PACKAGES:-}"
+installed() { [[ " ${packages[*]} " == *" $1 "* ]]; }
+
+case $name in
+  pacman)
+    case ${1:-} in
+      -Qq) (( ${#packages[@]} == 0 )) || printf '%s\n' "${packages[@]}"; exit 0 ;;
+      -Qi) for p in "${packages[@]}"; do printf 'Name            : %s\nProvides        : None\n\n' "$p"; done; exit 0 ;;
+      -Q) shift; for p; do installed "$p" || exit 1; done; exit 0 ;;
+    esac
+    exit 1
+    ;;
+  omarchy-pkg-present) for p; do installed "$p" || exit 1; done; exit 0 ;;
+  omarchy-pkg-missing) for p; do installed "$p" || exit 0; done; exit 1 ;;
+esac
+
+answers=${ANSWERS:-/app/stand-in/answers}
+if [[ -f $answers ]]; then
+  while IFS= read -r line; do
+    [[ -n $line && $line != \#* ]] || continue
+    code=${line%% *}
+    rest=${line#* }
+    [[ ${rest%% => *} == "$call" ]] || continue
+    [[ $rest != *" => "* ]] || printf '%s\n' "${rest#* => }"
+    exit "$code"
+  done <"$answers"
+fi
+exit 1
