@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/bin/omarchy-eld-sync", "/app/lib/eld.py", "/app/lib/reconcile.py"]
+
+[metadata]
+track = "rl"
+category = "composed"
+difficulty = "medium"
+tags = ["wireplumber", "alsa", "hotplug", "procfs"]
+source = "original"
+difficulty_explanation = "Sparse ALSA ELD ports shift sink labels. A successful atomic config write does not guarantee WirePlumber applied it, one card's restart must not acknowledge another card, and restarting on every incomplete probe loops."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
