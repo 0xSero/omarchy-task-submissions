@@ -1,0 +1,9 @@
+# <repository> <package> <version> <path>: one line per file a package installed.
+# "local" marks a package built from the AUR rather than taken from a repository.
+core pacman 7.0.0-1 /etc/pacman.conf
+core pacman-mirrorlist 20251201-1 /etc/pacman.d/mirrorlist
+core mkinitcpio 39.2-3 /etc/mkinitcpio.conf
+extra openssh 10.0p1-3 /etc/ssh/sshd_config
+omarchy omarchy-settings 3.3.0-1 /etc/mkinitcpio.conf.d/omarchy_hooks.conf
+omarchy omarchy-settings 3.3.0-1 /etc/sddm.conf.d/autologin.conf
+local yay 12.5.0-1 /etc/yay.conf
