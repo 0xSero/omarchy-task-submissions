@@ -1,0 +1,22 @@
+schema_version = "1.4"
+artifacts = [
+  "/app/pointer_move_gate.py",
+  "/app/clipboard_picker.py",
+  "/app/menu.py",
+]
+
+[metadata]
+track = "rl"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["shell", "menu", "clipboard", "pointer", "state"]
+source = "https://github.com/omacom/omarchy/pull/6343"
+difficulty_explanation = "Slow flat-acceleration motion stalls when each sub-threshold sample overwrites the reference point, but lowering the threshold breaks jitter and delegate-churn filtering, fixing only the gate misses contiguous row entry, and accepting every initial hover breaks keyboard-opened menus and pickers."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
