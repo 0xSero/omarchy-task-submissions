@@ -1,0 +1,5 @@
+#!/bin/bash
+if [[ -n ${BRIGHTNESS_FIXTURE:-} ]]; then
+  printf '%s\n' "$*" >>"$BRIGHTNESS_FIXTURE/osd"
+fi
+exit 0

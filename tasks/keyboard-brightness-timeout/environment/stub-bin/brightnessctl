@@ -1,0 +1,38 @@
+#!/bin/bash
+set -euo pipefail
+fx="${BRIGHTNESS_FIXTURE:?BRIGHTNESS_FIXTURE must be set}"
+printf '%s\n' "$*" >>"$fx/calls"
+
+case "${1:-}" in
+  -d)
+    shift 2
+    ;;
+  -sd)
+    cp "$fx/brightness" "$fx/legacy-saved"
+    shift 2
+    ;;
+  -rd)
+    [[ ! -f $fx/legacy-saved ]] || cp "$fx/legacy-saved" "$fx/brightness"
+    exit 0
+    ;;
+  *)
+    exit 1
+    ;;
+esac
+
+case "${1:-}" in
+  get)
+    [[ ${FAIL_GET:-0} != "1" ]] || exit 1
+    cat "$fx/brightness"
+    ;;
+  max)
+    cat "$fx/max"
+    ;;
+  set)
+    [[ ${FAIL_SET:-0} != "1" ]] || exit 1
+    printf '%s\n' "$2" >"$fx/brightness"
+    ;;
+  *)
+    exit 1
+    ;;
+esac
