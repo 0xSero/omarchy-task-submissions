@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/bin/omarchy-docker-subvol-migrate", "/app/lib/restore_stage.py"]
+
+[metadata]
+track = "benchmark"
+category = "sysops"
+difficulty = "hard"
+tags = ["btrfs", "snapper", "docker", "restore", "shell"]
+source = "https://github.com/omacom/omarchy/issues/23754"
+difficulty_explanation = "A directory check cannot distinguish an existing subvolume root. A naive copy can lose symlinks, permissions or empty directories, and a failed copy needs rollback with both Docker units returned to their original states. Even a perfect migration leaves old Snapper snapshots with a populated var/lib/docker. Restore must identify direct children by parent ID and clear that stale directory in the staged root before moving the live subvolume."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
