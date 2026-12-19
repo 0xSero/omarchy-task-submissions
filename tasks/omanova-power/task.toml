@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/policy.py","/app/wallpaper.py"]
+
+[metadata]
+track = "benchmark"
+category = "plugins-apps"
+difficulty = "hard"
+tags = ["omanova", "hyprland", "dpms", "battery", "wallpaper"]
+source = "https://github.com/shaggyrs6-netizen/omanova/issues/2"
+difficulty_explanation = "Zero animation can mean a visible sky or a suspended output. Stopping just the timer leaves sky jobs running, and an old completion can overwrite the first frame after wake."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
