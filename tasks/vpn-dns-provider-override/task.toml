@@ -1,0 +1,22 @@
+schema_version = "1.4"
+artifacts = [
+  "/app/omarchy/bin/omarchy-dns",
+  "/app/omarchy/bin/omarchy-dns-dispatch",
+  "/app/omarchy/bin/omarchy-network-captive-dns",
+]
+
+[metadata]
+track = "benchmark"
+category = "security-net"
+difficulty = "hard"
+tags = ["dns", "vpn", "networkmanager", "systemd-resolved", "dispatcher", "shell"]
+source = "https://github.com/omacom/omarchy/pull/14350"
+difficulty_explanation = "omarchy-dns wrote a NetworkManager [global-dns] drop-in (/etc/NetworkManager/conf.d/20-omarchy-dns.conf), which overrides every connection's DNS including VPNs so internal VPN hostnames fail with NXDOMAIN. Moving DNS pinning to per-profile uplink settings and a NetworkManager dispatcher hook requires coordinating three files and handling subtle NetworkManager constraints: skipping VPN/tun/WireGuard profiles, bridge/bond ports (non-empty connection.controller), shared hotspots (ipv4.method=shared), and externally-managed connections (StateFlags & 0x80); omitting ipv4.dns/ipv6.dns on disabled IP families so nmcli does not reject the modify; removing the legacy [global-dns] file; pinning newly connected uplink profiles via omarchy-dns-dispatch without redundant modifies; continuing past one failing profile while returning exit 1; and updating omarchy-network-captive-dns to read pinned servers from /etc/systemd/resolved.conf."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120

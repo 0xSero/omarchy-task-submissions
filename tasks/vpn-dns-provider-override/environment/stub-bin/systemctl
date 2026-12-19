@@ -1,0 +1,9 @@
+#!/bin/bash
+log="${DNS_TEST_LOG:-/var/lib/omarchy-dns-test/calls.log}"
+if [[ -d "${log%/*}" ]]; then
+  printf 'systemctl %s\n' "$*" >>"$log"
+fi
+if [[ ${1:-} == "is-active" ]]; then
+  exit 0
+fi
+exit 0
