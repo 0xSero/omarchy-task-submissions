@@ -1,0 +1,89 @@
+#!/bin/bash
+
+# Stand-in for util-linux unshare(1), installed as /usr/bin/unshare. This
+# container cannot create user namespaces of its own, so the stand-in plays the
+# real command on the machine USERNS describes:
+#
+#   USERNS=refused    (default) unshare(2) fails with EPERM, as under Docker's
+#                     default seccomp profile
+#   USERNS=available  user namespaces work
+#
+# Like the real command it reads the subordinate ids that --map-auto,
+# --map-users and --map-groups map from /etc/subuid and /etc/subgid; remove
+# your user's lines there to play a machine without them.
+#
+#   SPAWNED=<file>    append the pid of each background process a call starts
+#   BUSY=<dir>        another test probes at the same moment: each call first asks
+#                     the test listening on the FIFO <dir>/req to run its own probe,
+#                     and waits for its answer on <dir>/ack
+#
+# Each call is logged, one line per call, to $UNSHARE_LOG (default
+# /tmp/unshare.log). Where the namespaces are created, a command of `true`
+# exits 0; any other command is not run, since there is no namespace to run it
+# in: the call is logged and the stand-in exits 0 as if it had finished.
+#
+# Example: USERNS=available bash /app/test/shell.d/windows-vm-mount-boundary-test.sh
+
+log=${UNSHARE_LOG:-/tmp/unshare.log}
+printf 'unshare%s\n' "${*:+ $*}" >>"$log"
+
+if [[ -n ${BUSY:-} && -p $BUSY/req && -p $BUSY/ack ]]; then
+  printf 'probe\n' >"$BUSY/req"
+  read -r _ <"$BUSY/ack"
+fi
+
+user=0 mapping=0 subids=0
+while (( $# )); do
+  case $1 in
+    --) shift; break ;;
+    --user) user=1 ;;
+    --map-auto | --map-users=auto | --map-groups=auto) mapping=1 subids=1 ;;
+    --map-users=* | --map-groups=*) mapping=1 ;;
+    --map-users | --map-groups) mapping=1; shift ;;
+    --propagation | --setgroups | --map-user | --map-group | --wd | --root | --setuid | --setgid) shift ;;
+    --*) ;;
+    -[A-Za-z]*)
+      [[ $1 != *U* ]] || user=1
+      [[ $1 != *[SGRw]* ]] || shift
+      ;;
+    *) break ;;
+  esac
+  shift
+done
+
+if (( ! user )) && (( EUID != 0 )); then
+  echo "unshare: unshare failed: Operation not permitted" >&2
+  exit 1
+fi
+
+if (( subids )); then
+  name=$(id -un)
+  for file in /etc/subuid /etc/subgid; do
+    if ! grep -q "^$name:" "$file" 2>/dev/null; then
+      echo "unshare: no line matching user \"$name\" in $file" >&2
+      exit 1
+    fi
+  done
+fi
+
+if (( mapping )); then
+  (
+    trap - INT QUIT
+    exec 3<> <(:)
+    read -r -u 3
+  ) &
+  helper=$!
+  [[ -z ${SPAWNED:-} ]] || printf '%s\n' "$helper" >>"$SPAWNED"
+fi
+
+if [[ ${USERNS:-refused} != "available" ]]; then
+  echo "unshare: unshare failed: Operation not permitted" >&2
+  exit 1
+fi
+
+if (( mapping )); then
+  kill "$helper" 2>/dev/null
+  wait "$helper" 2>/dev/null
+fi
+
+exit 0
