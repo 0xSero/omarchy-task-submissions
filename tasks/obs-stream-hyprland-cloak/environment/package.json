@@ -1,0 +1,9 @@
+{
+  "name": "omarchy-obs-stream-engine",
+  "private": true,
+  "type": "module",
+  "description": "Stream Mode privacy engine for the OBS Stream Controls Omarchy plugin.",
+  "scripts": {
+    "check": "node --experimental-strip-types -e \"import('./src/effects.ts').then(() => console.log('ok'))\""
+  }
+}

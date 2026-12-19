@@ -1,0 +1,22 @@
+schema_version = "1.4"
+artifacts = [
+  "/app/src/hyprland.ts",
+  "/app/src/hygiene.ts",
+  "/app/src/recovery.ts",
+]
+
+[metadata]
+track = "benchmark"
+category = "plugins-apps"
+difficulty = "hard"
+tags = ["hyprland", "obs", "stream-mode", "lua", "screen-share", "recovery"]
+source = "https://github.com/justcarlson/omarchy-obs-stream/pull/3"
+difficulty_explanation = "Fixes span four coupled failures across Hyprland 0.57 rule generation, the Lua eval bridge, Omarchy desktop toggles, and crash-recovery settling. A shortcut that hardcodes class substrings, keeps permanent layer rules, uses legacy tagwindow dispatch, toggles an already-hidden bar, or omits barHidden from isSettled fails real screen-share, restore, or recovery checks."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120
