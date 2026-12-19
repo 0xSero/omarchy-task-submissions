@@ -1,0 +1,21 @@
+#!/bin/bash
+# Keep launchers in sync after a package install or removal.
+set -euo pipefail
+
+dir="$HOME/.local/state/omarchy/agent-accounts/bin"
+agents=("$@")
+(( $# )) || agents=(claude codex grok)
+
+for agent in "${agents[@]}"; do
+  case $agent in
+    claude|codex|grok) ;;
+    *) continue ;;
+  esac
+  if command -v "$agent" >/dev/null; then
+    mkdir -p "$dir"
+    printf '#!/bin/bash\nexec omarchy-agent-account-exec %s "$@"\n' "$agent" > "$dir/$agent"
+    chmod +x "$dir/$agent"
+  else
+    rm -f "$dir/$agent"
+  fi
+done

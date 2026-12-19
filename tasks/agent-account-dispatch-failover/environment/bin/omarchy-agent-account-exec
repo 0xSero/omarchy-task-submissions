@@ -1,0 +1,27 @@
+#!/bin/bash
+set -euo pipefail
+case ${1:-} in
+  claude) account_env=CLAUDE_CONFIG_DIR ;;
+  codex)  account_env=CODEX_HOME ;;
+  grok)   account_env=GROK_HOME ;;
+  *) echo "Expected claude, codex or grok" >&2; exit 1 ;;
+esac
+provider=$1
+shift
+
+home=$(omarchy-agent-account-state home "$provider")
+export "$account_env=$home" "OMARCHY_AGENT_${provider^^}_HOME=$home"
+
+# Look beyond the installed launcher.
+dispatchers="$HOME/.local/state/omarchy/agent-accounts/bin"
+IFS=: read -r -a dirs <<< "$PATH"
+cli_path=""
+for dir in "${dirs[@]}"; do
+  [[ $dir == "$dispatchers" ]] || cli_path+="${cli_path:+:}$dir"
+done
+export PATH="$cli_path"
+if ! binary=$(command -v "$provider"); then
+  echo "$provider: command not found" >&2
+  exit 1
+fi
+exec "$binary" "$@"
