@@ -1,0 +1,99 @@
+#!/usr/bin/env lua5.4
+-- Replay the Hyprland Lua config offline, the way Hyprland loads it:
+-- ~/.config/hypr/hyprland.lua, which pulls in the Omarchy defaults from
+-- /usr/share/omarchy and then the personal files in ~/.config/hypr.
+--
+--   hypr-sim                      config errors + every key and what it runs
+--   hypr-sim errors               config errors only
+--   hypr-sim press "SUPER + T"    what one press of a key does
+--   hypr-sim swipe 3 up           what a touchpad swipe does
+--   hypr-sim --json               machine-readable dump
+
+local here = arg[0]:match("^(.*)/[^/]*$") or "."
+package.path = here .. "/?.lua;/app/?.lua;" .. package.path
+local sim = require("hl_stub")
+
+local home = os.getenv("HOME") or "/home/demo"
+local omarchy = os.getenv("OMARCHY_PATH") or "/usr/share/omarchy"
+package.path = omarchy .. "/?.lua;" .. home .. "/.config/?.lua;" .. package.path
+
+hl = sim.hl
+o = nil
+
+local ok, err = xpcall(function()
+  dofile(home .. "/.config/hypr/hyprland.lua")
+end, debug.traceback)
+if not ok then
+  local first = tostring(err):match("^[^\n]*")
+  sim.state.errors[#sim.state.errors + 1] = "lua: " .. first:gsub("^.*/", "")
+end
+
+local GESTURES = {}
+for _, f in ipairs({ 2, 3, 4 }) do
+  for _, d in ipairs({ "left", "right", "up", "down" }) do
+    GESTURES[#GESTURES + 1] = { f, d }
+  end
+end
+
+local function json(v)
+  local t = type(v)
+  if t == "table" then
+    if #v > 0 or next(v) == nil then
+      local parts = {}
+      for _, x in ipairs(v) do parts[#parts + 1] = json(x) end
+      return "[" .. table.concat(parts, ",") .. "]"
+    end
+    local keys = {}
+    for k in pairs(v) do keys[#keys + 1] = k end
+    table.sort(keys)
+    local parts = {}
+    for _, k in ipairs(keys) do parts[#parts + 1] = json(tostring(k)) .. ":" .. json(v[k]) end
+    return "{" .. table.concat(parts, ",") .. "}"
+  elseif t == "string" then
+    return '"' .. v:gsub('[%c"\\]', function(c)
+      return string.format("\\u%04x", c:byte())
+    end) .. '"'
+  elseif t == "number" or t == "boolean" then
+    return tostring(v)
+  end
+  return "null"
+end
+
+local cmd = arg[1]
+
+if cmd == "errors" then
+  for _, e in ipairs(sim.state.errors) do print(e) end
+  os.exit(#sim.state.errors == 0 and 0 or 1)
+elseif cmd == "press" then
+  for _, e in ipairs(sim.press(arg[2], tonumber(arg[3]) or 1)) do print(e) end
+elseif cmd == "swipe" then
+  for _, e in ipairs(sim.swipe(arg[2], arg[3])) do print(e) end
+elseif cmd == "--json" then
+  local keys = {}
+  for _, key in ipairs(sim.keys()) do
+    local descs = {}
+    for _, b in ipairs(sim.binds_for(key)) do descs[#descs + 1] = b.opts.description or "" end
+    keys[key] = { descriptions = descs, press = sim.press(key, 1), double = sim.press(key, 2) }
+  end
+  local gestures = {}
+  for _, g in ipairs(GESTURES) do
+    gestures[g[1] .. " " .. g[2]] = sim.swipe(g[1], g[2])
+  end
+  print(json({ errors = sim.state.errors, keys = keys, gestures = gestures }))
+else
+  print("Config errors:")
+  if #sim.state.errors == 0 then print("  (none)") end
+  for _, e in ipairs(sim.state.errors) do print("  " .. e) end
+  print("")
+  print("Keys:")
+  for _, key in ipairs(sim.keys()) do
+    for _, b in ipairs(sim.binds_for(key)) do
+      print(string.format("  %-28s %-34s (%s)", key, b.opts.description or "", b.source))
+    end
+  end
+  print("")
+  print("Gestures:")
+  for _, g in ipairs(sim.state.gestures) do
+    print(string.format("  %d %-10s (%s)", g.fingers, g.direction, g.source))
+  end
+end

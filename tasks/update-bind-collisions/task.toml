@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/home/demo/.config/hypr/hyprland.lua", "/home/demo/.config/hypr/bindings.lua", "/home/demo/.config/hypr/input.lua"]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "hard"
+tags = ["hyprland", "lua", "keybindings", "gestures", "omarchy-update"]
+source = "https://github.com/omacom/omarchy/blob/1e452a0c445cc152da6f566429495c655d551620/default/hypr/gestures.lua"
+difficulty_explanation = "Two update faults interact. Hyprland runs every action bound to a key, so a personal bind only replaces a default if it unbinds first; the update moved Activity onto the user's Super+Shift+T, and a second, unreported collision (a raw hl.bind Tmux on Super+Alt+Return, invisible to a search for o.bind) also double-fires. Separately, new stock 3-finger up/down gestures overshadow the user's. Tempting wrong fixes fail: patching only Super+Shift+T leaves two Tmux windows; blanket-converting every bind to unbind+bind kills the intentional non-consuming Super+click next to Super+drag; omarchy_default_gestures = false silences the banner but drops the stock 4-finger gestures; unsetting after the user's gestures still errors and leaves no 3-finger up/down; editing /usr/share/omarchy is reverted on update (and in the verifier)."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
