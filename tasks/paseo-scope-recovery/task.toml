@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/recovery.timer","/app/recovery.service","/app/recover.py"]
+
+[metadata]
+track = "benchmark"
+category = "sysops"
+difficulty = "hard"
+tags = ["systemd","uwsm","wayland","oom","paseo"]
+source = "original"
+difficulty_explanation = "A watcher in the application scope dies alongside it. An independent watcher still races UWSM teardown, manual restarts and the worker supervisor."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
