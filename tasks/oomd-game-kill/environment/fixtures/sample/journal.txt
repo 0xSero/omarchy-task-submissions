@@ -1,0 +1,6 @@
+Dec 16 20:19:02 omarchy systemd-oomd[758]: Marked /user.slice/user-1000.slice/user@1000.service/app.slice/app-heroic-632778.scope for killing due to memory used (16085159936) / total (16588509184) and swap used (29932118016) / total (33184768000) being more than 90.00%
+Dec 16 20:19:02 omarchy systemd-oomd[758]: Considered 27 cgroups for killing, top candidates were:
+Dec 16 20:19:02 omarchy systemd-oomd[758]:         Path: /user.slice/user-1000.slice/user@1000.service/app.slice/app-heroic-632778.scope
+Dec 16 20:19:02 omarchy systemd-oomd[758]:                 Swap Usage: 25.2G
+Dec 16 20:19:02 omarchy systemd[1100]: app-heroic-632778.scope: systemd-oomd killed 648 process(es) in this unit.
+Dec 16 20:19:02 omarchy systemd[1100]: app-heroic-632778.scope: Failed with result 'oom-kill'.
