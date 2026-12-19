@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.kaplanhalil.topstats",
+  "name": "TopStats",
+  "version": "1.0.0",
+  "author": "Halil Kaplan",
+  "license": "MIT",
+  "description": "CPU, GPU, RAM and network meters in the Omarchy bar.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "TopStats",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

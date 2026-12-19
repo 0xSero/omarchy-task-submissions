@@ -1,0 +1,6 @@
+#!/bin/sh
+# Restart the Omarchy shell (Quickshell). In this image Quickshell is replaced
+# by a headless stand-in; it logs to
+# $XDG_RUNTIME_DIR/quickshell/by-id/<id>/log.log and describes what would be
+# on screen in scene.json next to the log.
+exec python3 /opt/omarchy-sim/qs_sim.py -q "$@"
