@@ -1,0 +1,7 @@
+{
+  "id": "sound",
+  "number": 9,
+  "ports": [2, 0],
+  "profiles": ["HDMI0", "Headphones"],
+  "jacks": {"0": false}
+}

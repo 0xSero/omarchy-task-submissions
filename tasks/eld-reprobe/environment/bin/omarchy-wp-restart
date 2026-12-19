@@ -1,0 +1,8 @@
+#!/bin/bash
+# Default stand-in WirePlumber consumer restart script for local debugging.
+set -euo pipefail
+card_id="${1:?card id required}"
+if [[ -n "${OMARCHY_RESTART_LOG:-}" ]]; then
+  echo "restart:$card_id" >> "$OMARCHY_RESTART_LOG"
+fi
+exit "${OMARCHY_RESTART_EXIT:-0}"
