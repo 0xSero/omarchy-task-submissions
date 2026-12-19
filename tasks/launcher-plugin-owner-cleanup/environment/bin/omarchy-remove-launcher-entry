@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""Offline launcher adapter. Emit one JSON array per external operation."""
+import json
+import os
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from launcher_owner import remove_launcher_entry
+
+
+def confirm(plugin_id, name):
+    print(f"Remove {plugin_id} and all its launchers including {name}? [y/N]",
+          file=sys.stderr, flush=True)
+    return sys.stdin.readline().strip().lower() in {"y", "yes"}
+
+
+def handler(name):
+    def invoke(arg):
+        print(json.dumps([name, arg]), flush=True)
+        if name == "pacman":
+            return os.environ.get("PACMAN_OWNED") == "1"
+        if name == "flatpak":
+            return os.environ.get("FLATPAK_INSTALLED") == "1"
+    return invoke
+
+
+if __name__ == "__main__":
+    if len(sys.argv) not in (2, 3):
+        sys.exit("Usage: omarchy-remove-launcher-entry <desktop-id> [name]")
+    handlers = {key: handler(key) for key in (
+        "webapp", "tui", "pacman", "flatpak", "shell-plugin-remove",
+        "update-desktop-database",
+    )}
+    name = sys.argv[2] if len(sys.argv) == 3 else ""
+    sys.exit(remove_launcher_entry(sys.argv[1], name, os.environ, confirm, handlers))
