@@ -1,0 +1,14 @@
+#!/usr/bin/env python3
+"""Move Docker storage out of root snapshots."""
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+docker = Path(os.environ["ROOT"]) / "var/lib/docker"
+backup = docker.with_name("docker.old")
+if docker.is_dir():
+    docker.rename(backup)
+subprocess.run(["btrfs", "subvolume", "create", docker], check=True)
+shutil.copytree(backup, docker, dirs_exist_ok=True, copy_function=shutil.copyfile)
+subprocess.run(["systemctl", "start", "docker.service"], check=True)

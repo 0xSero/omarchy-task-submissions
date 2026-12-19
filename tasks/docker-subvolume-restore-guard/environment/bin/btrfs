@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Model subvolume boundaries on a normal filesystem, without mount privileges."""
+import shutil
+import sys
+import uuid
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from model import containing_id, lookup, record, state, top, volumes
+
+
+def relative(path):
+    return str(Path(path).resolve().relative_to(top))
+
+
+def register(path, source=None):
+    volumes.append(dict(path=path, id=state["next_id"], parent=containing_id(path),
+                        uuid=str(uuid.uuid4()), readonly=False,
+                        source_uuid=source["uuid"] if source else None))
+    state["next_id"] += 1
+
+
+def snapshot(source, dest):
+    # A nested subvolume contributes only an empty directory to a snapshot.
+    children = {v["path"] for v in volumes if v["parent"] == source["id"]}
+
+    def boundary(directory, names):
+        return [n for n in names if str((Path(directory) / n).relative_to(top)) in children]
+
+    shutil.copytree(top / source["path"], top / dest, symlinks=True, ignore=boundary)
+    for child in children:
+        (top / dest / Path(child).relative_to(source["path"])).mkdir()
+    register(dest, source)
+
+
+def run(op, path, *args):
+    volume = lookup(path)
+    if op == "list" and path == ".":
+        for v in sorted(volumes, key=lambda v: v["id"]):
+            print(f"ID {v['id']} gen 21 top level {v['parent']} path {v['path']}")
+        return
+    if op == "create":
+        if volume:
+            sys.exit("already a subvolume")
+        (top / path).mkdir()
+        register(path)
+        return
+    if not volume or not (top / path).is_dir():
+        sys.exit(f"{path} is not a subvolume root")
+    if op == "show":
+        print(path)
+        print(f"  UUID: {volume['uuid']}")
+        print(f"  Parent UUID: {volume['source_uuid'] or '-'}")
+        print(f"  Subvolume ID: {volume['id']}")
+        print(f"  Parent ID: {volume['parent']}")
+    elif op == "delete":
+        if volume["readonly"] or any(v["parent"] == volume["id"] for v in volumes):
+            sys.exit("read-only or has child subvolumes")
+        shutil.rmtree(top / path)
+        volumes.remove(volume)
+    elif op in ("snapshot", "move"):
+        dest, = args
+        if lookup(dest) or (top / dest).exists():
+            sys.exit(f"{dest} already exists")
+        if op == "snapshot":
+            snapshot(volume, dest)
+            return
+        if volume["readonly"]:
+            sys.exit("cannot move a read-only snapshot independently")
+        (top / path).rename(top / dest)
+        volume.update(path=dest, parent=containing_id(dest))
+        for child in volumes:
+            if child["path"].startswith(path + "/"):
+                child["path"] = dest + child["path"][len(path):]
+    else:
+        sys.exit("unsupported operation")
+
+
+group, op, *paths = sys.argv[1:]
+if group != "subvolume":
+    sys.exit("expected btrfs subvolume")
+try:
+    args = [relative(p) for p in paths]
+    run(op, *args)
+except (ValueError, OSError) as exc:
+    sys.exit(str(exc))
+finally:
+    record("btrfs", op, *paths)
