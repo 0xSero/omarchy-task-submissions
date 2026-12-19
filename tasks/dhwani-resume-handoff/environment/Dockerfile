@@ -1,0 +1,3 @@
+FROM node:22-bookworm-slim@sha256:33e98153370617144233984251c9a2cb01784ecedc8dad02f5f79c68ad6c247c
+WORKDIR /app
+COPY . .
