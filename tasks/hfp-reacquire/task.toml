@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/headset.py", "/app/transport.py"]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "hard"
+tags = ["bluetooth", "pipewire", "wireplumber", "hfp", "async", "audio"]
+source = "https://github.com/omacom/omarchy/issues/20227"
+difficulty_explanation = "A healthy SCO completion can coexist with failed nodes. An earlier profile switch, a shared transport and a second acquire interact. Clearing every error on acquire masks real failures, and a late completion can poison a replacement call."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
