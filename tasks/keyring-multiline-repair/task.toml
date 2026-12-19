@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/omarchy/bin/omarchy-keyring-repair"]
+
+[metadata]
+track = "rl"
+category = "security-net"
+difficulty = "ultra-hard"
+tags = ["keyring", "gnome-keyring", "gkeyfile", "parser", "security", "python"]
+source = "https://github.com/omacom/omarchy/pull/16626"
+difficulty_explanation = "GNOME Keyring's textual backend writes unescaped multiline 'secret=' values (such as OAuth tokens or PEM blocks) that cause later boots to reject the entire cleartext keyring. Repairing them safely without data loss requires exact GLib GKeyFile escaping (\\s for leading spaces only, \\\\, \\n, \\r, \\t), splitting strictly on '\\n' so U+2028 and CRLF line endings are preserved without corruption, leaving binary (GnomeKeyring/GNUPG) and already-clean keyrings byte-for-byte untouched, validating section/subsection hierarchy ([N], [N:attributeM], [N:aclM]), failing closed (exit 1, file untouched) on ambiguous boundaries such as forged [bracket] headers, trailing '#' comments without a trailing ctime/mtime fence, or non-item continuations, and committing repairs atomically with mode 0600."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120
