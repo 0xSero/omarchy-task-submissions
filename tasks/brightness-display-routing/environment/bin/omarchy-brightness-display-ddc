@@ -1,0 +1,84 @@
+#!/bin/bash
+set -u
+
+monitor="${1:-}"
+step="${2:-}"
+
+[[ -n $monitor ]] || exit 1
+
+cache_dir="${XDG_RUNTIME_DIR:-/tmp}/omarchy-brightness-display-ddc"
+cache_name="${monitor//[^[:alnum:]_.-]/_}"
+cache_file="$cache_dir/$cache_name.bus"
+
+# Bug: prefix match lets DP-1 match card0-DP-10.
+detect_bus() {
+  ddcutil --skip-ddc-checks detect --brief 2>/dev/null | awk -v monitor="$monitor" '
+    /I2C bus:/ {
+      bus = $NF
+      sub(/^.*\/i2c-/, "", bus)
+    }
+    /DRM connector:/ {
+      connector = $NF
+      sub(/^card[0-9]+-/, "", connector)
+      if (index(connector, monitor) == 1 && bus != "") {
+        print bus
+        exit
+      }
+      bus = ""
+    }
+  '
+}
+
+# Bug: no negative caching on missing displays, no invalidation on stale bus.
+find_bus() {
+  local bus=""
+  if [[ -r $cache_file ]]; then
+    read -r bus _ <"$cache_file" || true
+  fi
+  if [[ -z $bus ]]; then
+    bus="$(detect_bus)" || return 1
+    [[ $bus =~ ^[0-9]+$ ]] || return 1
+    mkdir -p "$cache_dir" 2>/dev/null || true
+    printf '%s\n' "$bus" >"$cache_file" 2>/dev/null || true
+  fi
+  printf '%s\n' "$bus"
+}
+
+read_vcp() {
+  local bus="$1"
+  ddcutil --bus "$bus" --skip-ddc-checks getvcp 10 --brief 2>/dev/null | awk '
+    $1 == "VCP" && toupper($2) == "10" && $3 == "C" && $4 ~ /^[0-9]+$/ && $5 ~ /^[0-9]+$/ && $5 > 0 {
+      print $4, $5
+      found = 1
+      exit
+    }
+    END { exit !found }
+  '
+}
+
+bus="$(find_bus)" || exit 1
+
+# Bug: always calls getvcp even for fresh absolute writes, and assumes maximum == 100.
+read -r current maximum < <(read_vcp "$bus") || exit 1
+[[ -n ${current:-} && -n ${maximum:-} ]] || exit 1
+
+if [[ -z $step ]]; then
+  printf '%s\n' "$current"
+  exit 0
+fi
+
+if [[ $step =~ ^([0-9]+)%$ ]]; then
+  target="${BASH_REMATCH[1]}"
+elif [[ $step =~ ^\+([0-9]+)%$ ]]; then
+  (( target = current + BASH_REMATCH[1] ))
+elif [[ $step =~ ^([0-9]+)%-$ ]]; then
+  (( target = current - BASH_REMATCH[1] ))
+else
+  exit 1
+fi
+
+(( target < 0 )) && target=0
+(( target > 100 )) && target=100
+
+ddcutil --bus "$bus" --skip-ddc-checks --noverify setvcp 10 "$target" >/dev/null 2>&1 || exit 1
+printf '%s\n' "$target"
