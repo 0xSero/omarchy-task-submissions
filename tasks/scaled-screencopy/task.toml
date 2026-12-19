@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/manager.py"]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "hard"
+tags = ["hyprland", "screencopy", "wf-recorder", "hidpi", "resource-lifetime"]
+source = "https://github.com/omacom/omarchy/issues/21268"
+difficulty_explanation = "Identical requests can miss a live session or hit the wrong crop. Fixing reuse alone leaves copy work after exit, while eager cleanup breaks pending frames and concurrent clients."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
