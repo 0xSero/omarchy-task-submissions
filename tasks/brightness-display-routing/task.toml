@@ -1,0 +1,21 @@
+schema_version = "1.4"
+artifacts = [
+  "/app/bin/omarchy-brightness-display",
+  "/app/bin/omarchy-brightness-display-ddc",
+]
+
+[metadata]
+track = "benchmark"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["brightness", "ddcutil", "monitors", "hyprland", "caching", "shell"]
+source = "https://github.com/omacom/omarchy/pull/6490"
+difficulty_explanation = "Focused-display brightness routing spans three backends and a two-tier DDC cache. Falling through to brightnessctl on unsupported external displays dims the disabled laptop panel, naive caching either re-probes missing displays on every poll or stalls recovery after an I2C bus renumber, and assuming a 0-100 VCP range breaks monitors with non-100 maxima."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 90
