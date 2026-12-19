@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/uplink.py","/app/gateway.py"]
+
+[metadata]
+track = "benchmark"
+category = "security-net"
+difficulty = "hard"
+tags = ["networkmanager","wifi","routing","firewall","rollback"]
+source = "original"
+difficulty_explanation = "A second NetworkManager activation can reuse the Wi-Fi interface on another subnet. A blanket rollback loses unrelated rules or restores the wrong forwarding state."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60

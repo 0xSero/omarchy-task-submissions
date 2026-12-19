@@ -1,0 +1,53 @@
+[
+  {
+    "forwarding": false,
+    "saved": null,
+    "rules": [
+      {
+        "owner": "containers",
+        "chain": "bridge"
+      }
+    ]
+  },
+  {
+    "enabled": true,
+    "connections": [
+      {
+        "dev": "tun0",
+        "kind": "vpn",
+        "up": true,
+        "addr": "10.40.0.2/24"
+      },
+      {
+        "dev": "wlan0",
+        "kind": "wifi",
+        "up": true,
+        "addr": "192.0.2.7/25"
+      }
+    ],
+    "routes": [
+      {
+        "dev": "tun0",
+        "metric": 1,
+        "dst": "default",
+        "via": "10.40.0.1"
+      },
+      {
+        "dev": "wlan0",
+        "metric": 10,
+        "dst": "default",
+        "via": "192.0.2.1"
+      }
+    ],
+    "clients": [
+      "192.0.2.8",
+      "192.0.2.248"
+    ]
+  },
+  {
+    "enabled": true,
+    "connections": [],
+    "routes": [],
+    "clients": []
+  }
+]
