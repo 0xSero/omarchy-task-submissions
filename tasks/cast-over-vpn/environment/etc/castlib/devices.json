@@ -1,0 +1,8 @@
+[
+  {
+    "name": "Living Room TV",
+    "host": "192.168.50.20",
+    "port": 8009,
+    "model": "Chromecast built-in (Android TV)"
+  }
+]

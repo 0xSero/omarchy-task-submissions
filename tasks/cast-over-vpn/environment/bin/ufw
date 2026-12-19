@@ -1,0 +1,350 @@
+#!/usr/bin/env python3
+"""Small stand-in for ufw(8) in this offline container.
+
+There is no kernel firewall here; this tool reads and writes the same files
+real ufw uses (/etc/ufw/ufw.conf, /etc/default/ufw, /etc/ufw/user.rules,
+/etc/ufw/user6.rules). The simulated network (ufwsim) enforces them.
+
+Supported: status [verbose|numbered], enable, disable, reload,
+default allow|deny|reject [incoming|outgoing|routed], logging LEVEL,
+allow|deny|reject|limit [in] [on IFACE] PORT[/PROTO] [comment TEXT],
+allow|deny|reject|limit [in] [on IFACE] [proto P] [from SRC [port P]]
+      [to DST [port P]] [proto P] [comment TEXT],
+insert N RULE, delete N, delete RULE.
+"""
+
+import ipaddress
+import os
+import re
+import sys
+
+ROOT = os.environ.get("UFW_ROOT", "")
+CONF = ROOT + "/etc/ufw/ufw.conf"
+DEFAULTS = ROOT + "/etc/default/ufw"
+RULES = {4: ROOT + "/etc/ufw/user.rules", 6: ROOT + "/etc/ufw/user6.rules"}
+ANY = {4: "0.0.0.0/0", 6: "::/0"}
+TARGET = {"allow": "ACCEPT", "deny": "DROP", "reject": "REJECT", "limit": "ufw-user-limit"}
+
+
+def die(msg):
+    sys.exit(f"ERROR: {msg}")
+
+
+def read(path):
+    with open(path) as f:
+        return f.read()
+
+
+def write(path, text):
+    with open(path, "w") as f:
+        f.write(text)
+
+
+def set_kv(path, key, value, quote=False):
+    text = read(path)
+    v = f'"{value}"' if quote else value
+    new, n = re.subn(rf"^{key}=.*$", f"{key}={v}", text, flags=re.M)
+    if not n:
+        new = text.rstrip("\n") + f"\n{key}={v}\n"
+    write(path, new)
+
+
+def get_kv(path, key, default=""):
+    m = re.search(rf"^{key}=(.*)$", read(path), flags=re.M)
+    return m.group(1).strip().strip('"') if m else default
+
+
+# ---------------------------------------------------------------- rule model
+
+def family_of(addr):
+    if addr in ("any", None):
+        return None
+    return ipaddress.ip_network(addr, strict=False).version
+
+
+def tuples(version):
+    """Return list of (tuple_text, [rule lines]) from a rules file, in order."""
+    out = []
+    text = read(RULES[version])
+    body = text.split("### RULES ###", 1)[1].split("### END RULES ###", 1)[0]
+    current = None
+    for line in body.splitlines():
+        if line.startswith("### tuple ###"):
+            current = [line[len("### tuple ###"):].strip(), []]
+            out.append(current)
+        elif line.startswith("-A") and current is not None:
+            current[1].append(line)
+    return out
+
+
+def iptables_lines(rule, version):
+    chain = "ufw6-user-input" if version == 6 else "ufw-user-input"
+    target = TARGET[rule["action"]].replace("ufw-", "ufw6-") if version == 6 else TARGET[rule["action"]]
+    protos = [rule["proto"]] if rule["proto"] != "any" else (["tcp", "udp"] if rule["dport"] != "any" or rule["sport"] != "any" else [None])
+    lines = []
+    for p in protos:
+        parts = ["-A", chain]
+        if rule["iface"]:
+            parts += ["-i", rule["iface"]]
+        if p:
+            parts += ["-p", p]
+        if rule["dst"] != "any":
+            parts += ["-d", rule["dst"]]
+        multi = any(c in str(rule["dport"]) + str(rule["sport"]) for c in ",:")
+        if multi:
+            parts += ["-m", "multiport"]
+        if rule["dport"] != "any":
+            parts += ["--dports" if multi else "--dport", rule["dport"]]
+        if rule["src"] != "any":
+            parts += ["-s", rule["src"]]
+        if rule["sport"] != "any":
+            parts += ["--sports" if multi else "--sport", rule["sport"]]
+        parts += ["-j", target]
+        lines.append(" ".join(parts))
+    return lines
+
+
+def tuple_text(rule, version):
+    t = (f"{rule['action']} {rule['proto']} {rule['dport']} "
+         f"{rule['dst'] if rule['dst'] != 'any' else ANY[version]} {rule['sport']} "
+         f"{rule['src'] if rule['src'] != 'any' else ANY[version]} "
+         f"in{'_' + rule['iface'] if rule['iface'] else ''}")
+    if rule["comment"]:
+        t += " comment=" + rule["comment"].encode().hex()
+    return t
+
+
+def parse_rule_args(args):
+    if not args:
+        die("Invalid syntax")
+    rule = {"action": args[0], "proto": "any", "dport": "any", "sport": "any",
+            "src": "any", "dst": "any", "iface": None, "comment": None}
+    if rule["action"] not in TARGET:
+        die("Invalid syntax")
+    a = args[1:]
+    if a[:1] == ["out"]:
+        die("outbound rules are not supported by this tool")
+    if a[:1] == ["in"]:
+        a = a[1:]
+    if a[:1] == ["on"]:
+        if len(a) < 2:
+            die("Invalid syntax")
+        rule["iface"] = a[1]
+        a = a[2:]
+    if "comment" in a:
+        i = a.index("comment")
+        rule["comment"] = " ".join(a[i + 1:])
+        a = a[:i]
+    if len(a) == 1 and a[0] not in ("from", "to", "proto"):
+        spec = a[0]
+        if "/" in spec:
+            port, proto = spec.split("/", 1)
+            rule["proto"] = proto
+        else:
+            port = spec
+        if not re.fullmatch(r"\d+([:,]\d+)*", port):
+            die(f"Could not find a profile matching '{spec}'")
+        if any(c in port for c in ",:") and rule["proto"] == "any":
+            die("Must specify 'tcp' or 'udp' with multiple ports")
+        rule["dport"] = port
+        return rule
+    i = 0
+    while i < len(a):
+        tok = a[i]
+        val = a[i + 1] if i + 1 < len(a) else die("Invalid syntax")
+        if tok == "proto":
+            rule["proto"] = val
+        elif tok == "from":
+            rule["src"] = val
+            if i + 3 < len(a) and a[i + 2] == "port":
+                rule["sport"] = a[i + 3]
+                i += 2
+        elif tok == "to":
+            rule["dst"] = val
+            if a[i + 2:i + 3] == ["port"]:
+                rule["dport"] = a[i + 3] if i + 3 < len(a) else die("Invalid syntax")
+                i += 2
+        elif tok == "port":
+            rule["dport"] = val
+        else:
+            die("Invalid syntax")
+        i += 2
+    if rule["proto"] not in ("any", "tcp", "udp"):
+        die(f"Unsupported protocol '{rule['proto']}'")
+    for k in ("src", "dst"):
+        if rule[k] != "any":
+            try:
+                net = ipaddress.ip_network(rule[k], strict=False)
+            except ValueError:
+                die(f"Bad {'source' if k == 'src' else 'destination'} address")
+            rule[k] = str(net) if "/" in rule[k] else rule[k]
+    return rule
+
+
+def versions_for(rule):
+    fams = {family_of(rule["src"]), family_of(rule["dst"])} - {None}
+    if len(fams) > 1:
+        die("Mixed IP versions for 'from' and 'to'")
+    if fams:
+        return [fams.pop()]
+    ipv6 = get_kv(DEFAULTS, "IPV6", "yes").lower() == "yes"
+    return [4, 6] if ipv6 else [4]
+
+
+def add_rule(rule, position=None):
+    for v in versions_for(rule):
+        text = read(RULES[v])
+        tt = tuple_text(rule, v)
+        if any(t == tt for t, _ in tuples(v)):
+            print("Skipping adding existing rule" + (" (v6)" if v == 6 else ""))
+            continue
+        block = f"### tuple ### {tt}\n" + "\n".join(iptables_lines(rule, v)) + "\n\n"
+        head, rest = text.split("### RULES ###\n", 1)
+        body, tail = rest.split("### END RULES ###", 1)
+        chunks = re.split(r"(?=### tuple ###)", body.lstrip("\n"))
+        chunks = [c if c.endswith("\n\n") else c.rstrip("\n") + "\n\n" for c in chunks if c.strip()]
+        if position is None or position > len(chunks):
+            chunks.append(block)
+        else:
+            chunks.insert(position - 1, block)
+        write(RULES[v], head + "### RULES ###\n\n" + "".join(chunks) + "### END RULES ###" + tail)
+        print("Rule added" + (" (v6)" if v == 6 else "") if position is None else "Rule inserted" + (" (v6)" if v == 6 else ""))
+
+
+def numbered():
+    out = []
+    for v in (4, 6):
+        for i, (t, _) in enumerate(tuples(v)):
+            out.append((v, i, t))
+    return out
+
+
+def delete_index(v, idx):
+    text = read(RULES[v])
+    head, rest = text.split("### RULES ###\n", 1)
+    body, tail = rest.split("### END RULES ###", 1)
+    chunks = [c for c in re.split(r"(?=### tuple ###)", body.lstrip("\n")) if c.strip()]
+    del chunks[idx]
+    chunks = [c.rstrip("\n") + "\n\n" for c in chunks]
+    write(RULES[v], head + "### RULES ###\n\n" + "".join(chunks) + "### END RULES ###" + tail)
+
+
+# ---------------------------------------------------------------- status
+
+def describe(t, v):
+    f = t.split()
+    action, proto, dport, dst, sport, src, direction = f[:7]
+    iface = direction.split("_", 1)[1] if "_" in direction else None
+    suffix = " (v6)" if v == 6 else ""
+    to = "" if dst == ANY[v] else dst
+    if dport != "any":
+        to = (to + " " if to else "") + dport + ("" if proto == "any" else "/" + proto)
+    elif not to:
+        to = "Anywhere"
+    if iface:
+        to += f" on {iface}"
+    to += suffix if dst == ANY[v] or dport != "any" else ""
+    frm = "Anywhere" + suffix if src == ANY[v] else src
+    if sport != "any":
+        frm += f" {sport}/{proto}"
+    comment = ""
+    m = re.search(r"comment=([0-9a-f]+)", t)
+    if m:
+        comment = "  # " + bytes.fromhex(m.group(1)).decode(errors="replace")
+    return to, action.upper(), frm, comment
+
+
+def status(mode):
+    if get_kv(CONF, "ENABLED", "no").lower() != "yes":
+        print("Status: inactive")
+        return
+    print("Status: active")
+    if mode == "verbose":
+        pol = {"DROP": "deny", "ACCEPT": "allow", "REJECT": "reject"}
+        print(f"Logging: on ({get_kv(CONF, 'LOGLEVEL', 'low')})")
+        print(f"Default: {pol.get(get_kv(DEFAULTS, 'DEFAULT_INPUT_POLICY', 'DROP'), 'deny')} (incoming), "
+              f"{pol.get(get_kv(DEFAULTS, 'DEFAULT_OUTPUT_POLICY', 'ACCEPT'), 'allow')} (outgoing), "
+              f"{pol.get(get_kv(DEFAULTS, 'DEFAULT_FORWARD_POLICY', 'DROP'), 'deny')} (routed)")
+        print("New profiles: skip")
+    print()
+    rows = numbered()
+    if not rows:
+        return
+    pad = "     " if mode == "numbered" else ""
+    print(f"{pad}{'To':<27}{'Action':<12}From")
+    print(f"{pad}{'--':<27}{'------':<12}----")
+    for n, (v, i, t) in enumerate(rows, 1):
+        to, action, frm, comment = describe(t, v)
+        if mode in ("verbose", "numbered"):
+            action += " IN"
+        prefix = f"[{n:>2}] " if mode == "numbered" else ""
+        print(f"{prefix}{to:<27}{action:<12}{frm}{comment}")
+    print()
+
+
+def main(argv):
+    while argv and argv[0].startswith("--"):
+        if argv[0] == "--force":
+            argv = argv[1:]
+        else:
+            die(f"unsupported option {argv[0]}")
+    if not argv or argv[0] in ("help", "-h", "--help"):
+        print(__doc__)
+        return
+    if os.geteuid() != 0:
+        die("You need to be root to run this script")
+    cmd, args = argv[0], argv[1:]
+    if cmd == "status":
+        status(args[0] if args else "")
+    elif cmd == "enable":
+        set_kv(CONF, "ENABLED", "yes")
+        print("Firewall is active and enabled on system startup")
+    elif cmd == "disable":
+        set_kv(CONF, "ENABLED", "no")
+        print("Firewall stopped and disabled on system startup")
+    elif cmd == "reload":
+        print("Firewall reloaded" if get_kv(CONF, "ENABLED", "no") == "yes" else "Firewall not enabled (skipping reload)")
+    elif cmd == "logging":
+        set_kv(CONF, "LOGLEVEL", args[0] if args and args[0] not in ("on",) else "low")
+        print("Logging enabled" if not args or args[0] != "off" else "Logging disabled")
+    elif cmd == "default":
+        if not args or args[0] not in ("allow", "deny", "reject"):
+            die("Invalid syntax")
+        direction = args[1] if len(args) > 1 else "incoming"
+        key = {"incoming": "DEFAULT_INPUT_POLICY", "outgoing": "DEFAULT_OUTPUT_POLICY",
+               "routed": "DEFAULT_FORWARD_POLICY"}.get(direction) or die("Invalid syntax")
+        set_kv(DEFAULTS, key, {"allow": "ACCEPT", "deny": "DROP", "reject": "REJECT"}[args[0]], quote=True)
+        print(f"Default {direction} policy changed to '{args[0]}'")
+    elif cmd in TARGET:
+        add_rule(parse_rule_args(argv))
+    elif cmd == "insert":
+        if not args or not args[0].isdigit():
+            die("Invalid syntax")
+        add_rule(parse_rule_args(args[1:]), position=int(args[0]))
+    elif cmd == "delete":
+        if args and args[0].isdigit():
+            rows = numbered()
+            n = int(args[0])
+            if not 1 <= n <= len(rows):
+                die("Could not find rule '%d'" % n)
+            v, i, _ = rows[n - 1]
+            delete_index(v, i)
+            print("Rule deleted" + (" (v6)" if v == 6 else ""))
+        else:
+            rule = parse_rule_args(args)
+            found = False
+            for v in versions_for(rule):
+                for i, (t, _) in enumerate(tuples(v)):
+                    if t == tuple_text(rule, v):
+                        delete_index(v, i)
+                        print("Rule deleted" + (" (v6)" if v == 6 else ""))
+                        found = True
+                        break
+            if not found:
+                print("Could not delete non-existent rule")
+    else:
+        die(f"Invalid syntax: unknown command '{cmd}'")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

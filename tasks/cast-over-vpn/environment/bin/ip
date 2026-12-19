@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""Minimal `ip` (iproute2) stand-in backed by netsim state.
+
+Supports: ip [-j] [-4] [-br] addr|link|route [show|list] [dev IF]
+          ip [-j] route get ADDR
+"""
+
+import json
+import sys
+
+import netsim
+
+
+def usage():
+    sys.exit("Usage: ip [-j] [-4] { addr | link | route } [show [dev IFNAME]] | route get ADDRESS")
+
+
+def flags(link):
+    return "<" + ",".join(link.get("flags", [])) + ">"
+
+
+def show_link(link, with_addr):
+    out = (f"{link['ifindex']}: {link['ifname']}: {flags(link)} mtu {link.get('mtu', 1500)} "
+           f"qdisc {link.get('qdisc', 'noqueue')} state {link.get('operstate', 'UNKNOWN')} group default qlen 1000\n")
+    lt = link.get("link_type", "ether")
+    if lt == "none":
+        out += "    link/none \n"
+    else:
+        out += f"    link/{lt} {link.get('address', '00:00:00:00:00:00')} brd {link.get('broadcast', 'ff:ff:ff:ff:ff:ff')}\n"
+    if with_addr:
+        for a in link.get("addr_info", []):
+            fam = a.get("family", "inet")
+            extra = f" brd {a['broadcast']}" if a.get("broadcast") else ""
+            dyn = " dynamic noprefixroute" if a.get("dynamic") else ""
+            out += f"    {fam} {a['local']}/{a['prefixlen']}{extra} scope {a.get('scope', 'global')}{dyn} {a.get('label', link['ifname'])}\n"
+            out += "       valid_lft forever preferred_lft forever\n"
+    return out
+
+
+def show_route(r):
+    parts = [r.get("dst", "default")]
+    if r.get("gateway"):
+        parts += ["via", r["gateway"]]
+    parts += ["dev", r["dev"]]
+    if r.get("protocol"):
+        parts += ["proto", r["protocol"]]
+    if r.get("scope"):
+        parts += ["scope", r["scope"]]
+    if r.get("prefsrc"):
+        parts += ["src", r["prefsrc"]]
+    if "metric" in r:
+        parts += ["metric", str(r["metric"])]
+    return " ".join(parts) + " \n"
+
+
+def main(argv):
+    as_json = False
+    brief = False
+    while argv and argv[0].startswith("-"):
+        opt = argv.pop(0)
+        if opt in ("-j", "-json", "--json"):
+            as_json = True
+        elif opt in ("-br", "-brief", "--brief"):
+            brief = True
+        elif opt in ("-4", "-p", "-pretty", "-d", "-details", "-c", "-color", "--color=never"):
+            pass
+        else:
+            usage()
+    if not argv:
+        usage()
+    obj, rest = argv[0], argv[1:]
+    if rest and rest[0] in ("show", "list", "ls", "s", "l"):
+        rest = rest[1:]
+    state = netsim.load_state()
+
+    if "address".startswith(obj) or "link".startswith(obj):
+        with_addr = "address".startswith(obj)
+        links = state["links"]
+        if rest[:1] == ["dev"] and len(rest) > 1:
+            rest = rest[1:]
+        if rest:
+            links = [l for l in links if l["ifname"] == rest[0]]
+            if not links:
+                sys.exit(f'Device "{rest[0]}" does not exist.')
+        if as_json:
+            out = links if with_addr else [{k: v for k, v in l.items() if k != "addr_info"} for l in links]
+            print(json.dumps(out))
+        elif brief:
+            for l in links:
+                addrs = " ".join(f"{a['local']}/{a['prefixlen']}" for a in l.get("addr_info", [])) if with_addr else ""
+                print(f"{l['ifname']:<16} {l.get('operstate', 'UNKNOWN'):<14} {addrs}")
+        else:
+            sys.stdout.write("".join(show_link(l, with_addr) for l in links))
+        return
+
+    if "route".startswith(obj):
+        if rest[:1] == ["get"]:
+            if len(rest) < 2:
+                usage()
+            dst = rest[-1] if rest[1] != "to" else rest[2]
+            try:
+                r = netsim.route_get(dst, state)
+            except OSError as e:
+                sys.exit(f"RTNETLINK answers: {e.strerror}")
+            if as_json:
+                print(json.dumps([r]))
+            else:
+                via = f" via {r['gateway']}" if r.get("gateway") else ""
+                print(f"{r['dst']}{via} dev {r['dev']} src {r['prefsrc']} uid 0 \n    cache ")
+            return
+        rs = state["routes"]
+        if rest[:1] == ["dev"] and len(rest) > 1:
+            rs = [r for r in rs if r.get("dev") == rest[1]]
+        if as_json:
+            print(json.dumps(rs))
+        else:
+            sys.stdout.write("".join(show_route(r) for r in rs))
+        return
+    usage()
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
