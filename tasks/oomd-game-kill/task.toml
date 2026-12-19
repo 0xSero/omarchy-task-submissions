@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/bin/oomd-triage"]
+
+[metadata]
+track = "rl"
+category = "sysops"
+difficulty = "hard"
+tags = ["oomd", "oom-killer", "journal", "diagnosis", "cgroups"]
+source = "original"
+difficulty_explanation = "The journal lists candidate cgroups before the one oomd actually killed, the kernel log is silent when oomd acts, and both can appear in one bundle. A parser that takes the first unit it sees, or that blames oomd whenever the word appears, passes the obvious case and fails the misleading ones."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
