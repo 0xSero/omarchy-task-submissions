@@ -1,0 +1,33 @@
+#!/usr/local/bin/python3
+"""Apply the touch tweaks to Omarchy's files. A tweak whose text changed upstream is reported."""
+import json
+import os
+import sys
+from pathlib import Path
+
+root = Path(os.environ.get("TOUCH_ROOT", "/"))
+tree = root / "usr/share/omarchy"
+
+
+def real(rel):
+    path = tree / rel
+    if path.is_symlink():
+        return root / os.readlink(path).lstrip("/")
+    return path
+
+
+failed = False
+for config in sorted((root / "etc/omarchy-touch/tweaks").glob("*.json")):
+    tweak = json.loads(config.read_text())
+    path = real(tweak["file"])
+    text = path.read_text()
+    if all(edit["replace"] in text for edit in tweak["edits"]):
+        continue
+    for edit in tweak["edits"]:
+        if text.count(edit["find"]) != edit["count"]:
+            print(f"omarchy-touch-tweaks: {config.name}: {path} changed upstream", file=sys.stderr)
+            failed = True
+            continue
+        text = text.replace(edit["find"], edit["replace"])
+    path.write_text(text)
+sys.exit(failed)

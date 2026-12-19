@@ -1,0 +1,5 @@
+#!/bin/bash
+# Show the About screen.
+columns=$(tput cols 2>/dev/null || echo 80)
+omarchy-show-logo
+fastfetch --logo none

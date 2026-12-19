@@ -1,0 +1,54 @@
+#!/bin/bash
+# Apply the touch patch series to the omarchy package's files. The files' digests in
+# pacman's mtree tell the package's own files from changed ones. STAMP holds the series'
+# hash and the written files' hashes, so a run with nothing to do ends early.
+me=omarchy-touch-patches
+root=${TOUCH_ROOT:-/}; root=${root%/}
+dir=$root/etc/omarchy-touch/patches
+tree=$root/usr/share/omarchy
+stamp=$root/var/lib/omarchy-touch/patches.sha256
+
+# A patch path's real file, relative to the root.
+real() {
+  local link
+  if [ -L "$tree/$1" ]; then link=$(readlink "$tree/$1"); echo "${link#/}"
+  else echo "usr/share/omarchy/$1"; fi
+}
+
+series="# series $(cat "$dir"/*.patch | sha256sum | cut -d' ' -f1)"
+if [ "$(head -1 "$stamp" 2>/dev/null)" = "$series" ] &&
+  (cd "$root/" && tail -n +2 "$stamp" | sha256sum --status -c); then
+  exit 0
+fi
+
+mapfile -t paths < <(sed -n 's#^+++ [^/]*/\([^\t]*\).*#\1#p' "$dir"/*.patch | sort -u)
+mtree=$(zcat "$root"/var/lib/pacman/local/omarchy-[0-9]*/mtree)
+digest() { grep -F "./$1 " <<<"$mtree" | sed -n 's/.*sha256digest=\([0-9a-f]*\).*/\1/p'; }
+
+work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
+for rel in "${paths[@]}"; do
+  file=$(real "$rel")
+  want=$(digest "$file")
+  [ -n "$want" ] || continue
+  if [ "$want" != "$(sha256sum <"$root/$file" | cut -d' ' -f1)" ]; then
+    echo "$me: /$file is not the package's; nothing applied" >&2
+    exit 1
+  fi
+  mkdir -p "$work/$(dirname "$rel")"; cp "$root/$file" "$work/$rel"
+done
+
+for f in "$dir"/*.patch; do
+  patch -d "$work" -p1 -N --fuzz=0 --no-backup-if-mismatch -r - -s <"$f" ||
+    echo "$me: $(basename "$f") doesn't apply to this Omarchy" >&2
+done
+
+written=()
+for rel in "${paths[@]}"; do
+  [ -e "$work/$rel" ] || continue
+  file=$(real "$rel")
+  mkdir -p "$(dirname "$root/$file")"
+  cat "$work/$rel" >"$root/$file"
+  written+=("$file")
+done
+mkdir -p "$(dirname "$stamp")"
+{ echo "$series"; (cd "$root/" && sha256sum "${written[@]}"); } >"$stamp"

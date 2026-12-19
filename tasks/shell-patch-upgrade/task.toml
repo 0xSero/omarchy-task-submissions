@@ -1,0 +1,21 @@
+schema_version = "1.4"
+artifacts = [
+  "/app/bin/omarchy-touch-patches",
+  "/app/bin/omarchy-touch-tweaks",
+]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "medium"
+tags = ["pacman-hooks", "patching", "upgrades", "quickshell", "state"]
+source = "original"
+difficulty_explanation = "Accepting an already tweaked file clears the first error but breaks the next run or upgrade. Keeping a copy of the original helps only if the copy is tied to the installed package version: a stale one blocks the upgrade or downgrades a file. Rebuilding from that copy must still notice a hand edit, files left by removed patches, files the package dropped, and the no-op case that must not reload the shell."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 300

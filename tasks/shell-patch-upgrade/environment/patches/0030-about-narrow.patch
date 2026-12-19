@@ -1,0 +1,9 @@
+--- a/bin/omarchy-launch-about
++++ b/bin/omarchy-launch-about
+@@ -1,5 +1,5 @@
+ #!/bin/bash
+ # Show the About screen.
+ columns=$(tput cols 2>/dev/null || echo 80)
+-omarchy-show-logo
++if [ "$columns" -lt 60 ]; then omarchy-show-logo --stacked; else omarchy-show-logo; fi
+ fastfetch --logo none

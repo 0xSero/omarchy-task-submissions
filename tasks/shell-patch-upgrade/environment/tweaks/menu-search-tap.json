@@ -1,0 +1,15 @@
+{
+  "file": "shell/plugins/menu/Menu.qml",
+  "edits": [
+    {
+      "find": "  property bool deleteConfirmOpen: false\n",
+      "replace": "  property bool deleteConfirmOpen: false\n  property bool touchTyping: false\n",
+      "count": 1
+    },
+    {
+      "find": "readOnly: root.deleteConfirmOpen\n",
+      "replace": "readOnly: root.deleteConfirmOpen || !root.touchTyping\n",
+      "count": 1
+    }
+  ]
+}

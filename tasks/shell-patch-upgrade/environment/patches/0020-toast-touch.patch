@@ -1,0 +1,16 @@
+--- a/shell/plugins/notifications/Toast.qml
++++ b/shell/plugins/notifications/Toast.qml
+@@ -7,11 +7,12 @@
+ 
+   Text {
+     id: hint
+-    text: "Click to dismiss"
++    text: "Swipe to dismiss"
+   }
+ 
+   MouseArea {
+     anchors.fill: parent
+     onClicked: root.dismissed()
++    onPressAndHold: root.dismissed()
+   }
+ }

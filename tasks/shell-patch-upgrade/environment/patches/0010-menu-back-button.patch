@@ -1,0 +1,23 @@
+--- /dev/null
++++ b/shell/plugins/menu/BackButton.qml
+@@ -0,0 +1,7 @@
++import QtQuick
++
++Text {
++  signal tapped()
++  text: "Back"
++  TapHandler { onTapped: parent.tapped() }
++}
+--- a/shell/plugins/menu/Menu.qml
++++ b/shell/plugins/menu/Menu.qml
+@@ -15,6 +15,10 @@
+   Column {
+     anchors.fill: parent
+ 
++    BackButton {
++      onTapped: root.back()
++    }
++
+     Text {
+       id: title
+       text: "Menu"
