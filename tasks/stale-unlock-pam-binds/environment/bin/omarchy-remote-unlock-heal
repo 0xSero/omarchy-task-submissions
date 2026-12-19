@@ -1,0 +1,14 @@
+#!/bin/sh
+# Runs at boot and at the start of omarchy-remote-unlock: clears the permissive PAM
+# file a killed run left bind-mounted over the lock screen's service.
+f=/etc/pam.d/omarchy-lock-password
+p=/run/omarchy-remote-unlock.pam
+marker="# omarchy-remote-unlock"
+mountpoint -q "$f" || exit 0
+if ! grep -q "$marker" "$p" 2>/dev/null; then
+  echo "omarchy-remote-unlock-heal: $f is bind-mounted but $p is not ours; leaving it" >&2
+  exit 1
+fi
+umount "$f" || exit 1
+rm -f "$p"
+echo "omarchy-remote-unlock-heal: removed a stale permissive PAM mount from $f" >&2
