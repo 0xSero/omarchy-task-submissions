@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/config/hypr/scripts/disable-internal-on-external.sh", "/app/config/hypr/autostart.conf", "/app/config/hypr/autostart.lua"]
+
+[metadata]
+track = "rl"
+category = "desktop-dev"
+difficulty = "medium"
+tags = ["hyprland", "monitors", "autostart", "race-condition", "drm", "omarchy"]
+source = "original"
+difficulty_explanation = "DRM reports the cable as connected before Hyprland has activated the monitor, so the script's own check passes too early. Waiting for Hyprland is the tempting fix, but autostart.conf and autostart.lua both launch the script, so the panel is still switched off twice. Accepting any second output also fails, because disabled monitors and the FALLBACK placeholder are not usable displays, and waiting unconditionally stalls undocked logins. Deduplicating with a lock file that outlives the login breaks the next one."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 180

@@ -1,0 +1,27 @@
+#!/usr/local/bin/python3 -I
+"""Offline stand-in for `hyprctl [-j] monitors [all]`.
+
+As in Hyprland, `monitors` lists enabled outputs and `monitors all` also lists
+disabled ones.
+"""
+
+import json
+import sys
+
+sys.path.insert(0, "/usr/local/lib/login-sim")
+import hypr_sim
+
+words = [a for a in sys.argv[1:] if not a.startswith("-")]
+if words not in (["monitors"], ["monitors", "all"]):
+    sys.exit("hyprctl stand-in: only `monitors [all] [-j]` is available")
+
+with hypr_sim.locked():
+    outputs = [m for m in hypr_sim.monitors() if "all" in words or not m["disabled"]]
+
+if "-j" in sys.argv[1:]:
+    print(json.dumps(outputs, indent=4))
+else:
+    for m in outputs:
+        print(f"Monitor {m['name']} (ID {m['id']}):")
+        print(f"\t{m['width']}x{m['height']}")
+        print(f"\tdisabled: {str(m['disabled']).lower()}\n")

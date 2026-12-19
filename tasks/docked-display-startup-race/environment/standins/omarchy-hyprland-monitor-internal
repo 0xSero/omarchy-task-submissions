@@ -1,0 +1,31 @@
+#!/usr/local/bin/python3 -I
+"""Offline stand-in: enable or disable the internal laptop display."""
+
+import subprocess
+import sys
+
+sys.path.insert(0, "/usr/local/lib/login-sim")
+import hypr_sim
+
+action = sys.argv[1] if len(sys.argv) == 2 else ""
+if action not in ("on", "off"):
+    sys.exit("Usage: omarchy-hyprland-monitor-internal <on|off>")
+
+flag = hypr_sim.SIM / "internal_disabled"
+with hypr_sim.locked():
+    external = any(
+        not m["disabled"]
+        and m["name"] != "FALLBACK"
+        and not m["name"].startswith(hypr_sim.INTERNAL_PREFIXES)
+        for m in hypr_sim.monitors()
+    )
+    allowed = action == "on" or external
+    if action == "on":
+        flag.unlink(missing_ok=True)
+    elif allowed:
+        flag.touch()
+    hypr_sim.log("internal.log", f"{action} {'ok' if allowed else 'refused'}")
+
+if not allowed:
+    subprocess.run(["/usr/local/bin/notify-send", "Monitor", "Cannot disable the only detected display"])
+    sys.exit(1)

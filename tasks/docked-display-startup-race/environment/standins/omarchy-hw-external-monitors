@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# Returns true when an external monitor is physically connected, per DRM.
+
+for status in "${DRM_SIM_DIR:-/app/sim/docked/drm}"/card*-*/status; do
+  [[ -r $status ]] || continue
+  [[ $status =~ -(eDP|LVDS|DSI)-[^/]+/status$ ]] && continue
+  [[ $(<"$status") == "connected" ]] && exit 0
+done
+exit 1

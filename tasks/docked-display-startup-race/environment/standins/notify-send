@@ -1,0 +1,5 @@
+#!/bin/bash
+
+# Offline stand-in: record the toast instead of showing it.
+
+printf '%s\n' "$*" >>"${HYPR_SIM_DIR:-/app/sim/docked/hypr}/notifications.log"
