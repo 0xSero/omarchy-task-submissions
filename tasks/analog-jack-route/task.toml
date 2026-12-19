@@ -1,0 +1,28 @@
+schema_version = "1.4"
+artifacts = [
+  "/app/bin/omarchy-audio-output-volume",
+  "/app/bin/omarchy-osd",
+  "/app/shell/AudioNodesModel.js",
+  "/app/shell/AudioPanel.qml",
+  "/app/shell/Osd.qml",
+  "/app/shell/OsdModel.js",
+  "/app/shell/PanelModel.js",
+  "/app/shell/UntypedInput.qml",
+  "/app/shell/qmldir",
+]
+
+[metadata]
+track = "rl"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["omarchy", "quickshell", "qml", "pipewire", "audio-routing", "events"]
+source = "https://github.com/omacom/omarchy/issues/23298"
+difficulty_explanation = "The audio node stays the same as the jack switches. A label-only fix misses volume hotkeys aimed at a different sink, changes during an in-flight read, and the microphone that already shares the event stream."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120

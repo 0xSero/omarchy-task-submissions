@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+"""Run a virtual plug/unplug cycle in the real headless Quickshell."""
+from time import sleep
+from fixture import analog, desktop, wait_for
+
+node, sink = analog("alsa_output.analog-stereo", "Analog Stereo", "Speakers", "Headphones")
+with desktop() as shell:
+    daemon = shell.daemon
+    daemon.default = daemon.target = node["name"]
+    daemon.sinks = [sink]
+    daemon.levels = {daemon.target: [32768, 39322]}
+    shell.start()
+    shell.configure(sinks=[node], volumeSink=node, defaultSink=node, volume=0.6, source={"id": 42})
+    wait_for(lambda: shell.inspect()["microphone"]["known"], "virtual microphone missing")
+    for action, port in (("Built-in output", "speaker"), ("Plug in", "headphones"), ("Unplug", "speaker")):
+        daemon.change_port(node["name"], "analog-output-" + port)
+        sleep(0.35)
+        shell.command("omarchy-audio-output-volume", "raise")
+        state = shell.inspect()
+        row, = state["rows"]
+        print(f"{action:16} {row['label']:28} bar {state['bar']}  volume popup {state['osd']['icon']}")
