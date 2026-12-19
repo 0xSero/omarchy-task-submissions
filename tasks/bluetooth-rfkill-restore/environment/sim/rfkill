@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""Simulated util-linux rfkill (subset): rfkill [list [ID|TYPE]] | block|unblock ID|TYPE|all"""
+import sys
+sys.path.insert(0, "/opt/rfkill-sim")
+import simlib
+
+LABEL = {"bluetooth": "Bluetooth", "wlan": "Wireless LAN", "wwan": "Wireless WAN", "nfc": "NFC", "uwb": "UWB"}
+TYPES = set(LABEL) | {"all"}
+
+
+def yesno(v):
+    return "yes" if v else "no"
+
+
+def main(argv):
+    args = [a for a in argv if a not in ("-n", "--noheadings")]
+    if not args:
+        st = simlib.read_state()
+        if "-n" not in argv and "--noheadings" not in argv:
+            print("ID TYPE      DEVICE              SOFT      HARD")
+        for s in st["switches"]:
+            print(f"{s['index']:>2} {s['type']:<9} {s['name']:<19} {'blocked' if s['soft'] else 'unblocked':<9} "
+                  f"{'blocked' if s['hard'] else 'unblocked'}")
+        return 0
+    cmd, rest = args[0], args[1:]
+    if cmd == "list":
+        st = simlib.read_state()
+        want = rest[0] if rest else "all"
+        if want not in TYPES and not want.isdigit():
+            print(f"rfkill: invalid identifier: {want}", file=sys.stderr)
+            return 1
+        for s in st["switches"]:
+            if want in ("all", s["type"], str(s["index"])):
+                print(f"{s['index']}: {s['name']}: {LABEL.get(s['type'], s['type'])}")
+                print(f"\tSoft blocked: {yesno(s['soft'])}")
+                print(f"\tHard blocked: {yesno(s['hard'])}")
+        return 0
+    if cmd in ("block", "unblock"):
+        if not rest:
+            print(f"rfkill: {cmd} requires an identifier", file=sys.stderr)
+            return 1
+        rc = 0
+        for target in rest:
+            if target not in TYPES and not target.isdigit():
+                print(f"rfkill: invalid identifier: {target}", file=sys.stderr)
+                rc = 1
+                continue
+            simlib.op_block(target, 1 if cmd == "block" else 0)
+        return rc
+    print(f"rfkill: unsupported command in this simulator: {' '.join(argv)}", file=sys.stderr)
+    return 1
+
+
+sys.exit(main(sys.argv[1:]))

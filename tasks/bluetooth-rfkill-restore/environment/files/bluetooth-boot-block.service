@@ -1,0 +1,11 @@
+[Unit]
+Description=Keep the Bluetooth radio off at boot
+After=systemd-rfkill.service
+Before=bluetooth.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/rfkill block bluetooth
+
+[Install]
+WantedBy=multi-user.target

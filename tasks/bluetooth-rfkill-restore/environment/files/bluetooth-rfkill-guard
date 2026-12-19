@@ -1,0 +1,35 @@
+#!/bin/bash
+# Called by udev (/etc/udev/rules.d/90-bluetooth-boot-block.rules) with the
+# kernel name of the rfkill device that triggered the event, e.g. rfkill3.
+#
+# Keeps the Bluetooth radio off after boot. bluetooth-boot-block.service only
+# blocks the switches that exist when it runs (the ThinkPad ACPI switch); the
+# Intel controller's own switch (hci0) is created later by btusb, unblocked.
+#
+# Do NOT block unconditionally (that was the first version of this rule): on
+# this laptop bringing the radio up makes the USB controller re-enumerate, so
+# hci0's switch is recreated on every Super+Shift+B toggle-on, and a blanket
+# block killed the toggle a few milliseconds after it unblocked the radio.
+#
+# So: if another Bluetooth switch is already unblocked, a deliberate toggle-on
+# is in progress -> leave it alone. Otherwise this is boot (or toggle-off
+# settling) and the new switch gets blocked too.
+set -u
+
+DEV="${1:-}"
+# /sys/class/rfkill (simulated in this container, see /opt/rfkill-sim/README.md)
+CLASS=/var/lib/rfkill-sim/sys/class/rfkill
+
+for d in "$CLASS"/rfkill*; do
+  [ -d "$d" ] || continue
+  name=${d##*/}
+  [ "$name" = "$DEV" ] && continue
+  [ "$(cat "$d/type" 2>/dev/null)" = bluetooth ] || continue
+  if [ "$(cat "$d/soft" 2>/dev/null)" = 0 ]; then
+    logger -t bluetooth-rfkill-guard "$name ($(cat "$d/name")) is unblocked: toggle in progress, leaving $DEV alone"
+    exit 0
+  fi
+done
+
+logger -t bluetooth-rfkill-guard "$DEV appeared unblocked, blocking bluetooth"
+exec /usr/bin/rfkill block bluetooth

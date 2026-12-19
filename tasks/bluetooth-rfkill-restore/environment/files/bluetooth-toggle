@@ -1,0 +1,36 @@
+#!/bin/bash
+# Bluetooth on/off, bound to Super+Shift+B (~/.config/hypr/bindings.conf).
+# Bluetooth is kept off after every boot (bluetooth-boot-block.service and the
+# udev guard); this script is the deliberate way to turn it on.
+set -u
+
+powered() { bluetoothctl show 2>/dev/null | grep -q 'Powered: yes'; }
+is_on() { ! rfkill list bluetooth | grep -q 'Soft blocked: yes'; }
+
+turn_on() {
+  rfkill unblock bluetooth
+  # The controller re-enumerates on USB when it comes up, so hci0's rfkill
+  # switch is recreated here and the adapter takes a moment to appear.
+  for _ in $(seq 1 15); do
+    if bluetoothctl power on >/dev/null 2>&1 && powered; then
+      notify-send -i bluetooth "Bluetooth" "On"
+      return 0
+    fi
+    sleep 0.2
+  done
+  notify-send -u critical -i bluetooth "Bluetooth" "Failed to enable"
+  return 1
+}
+
+turn_off() {
+  rfkill block bluetooth
+  notify-send -i bluetooth "Bluetooth" "Off"
+}
+
+case "${1:-toggle}" in
+  on) turn_on ;;
+  off) turn_off ;;
+  toggle) if is_on; then turn_off; else turn_on; fi ;;
+  status) if is_on; then echo on; else echo off; fi ;;
+  *) echo "usage: bluetooth-toggle [on|off|toggle|status]" >&2; exit 2 ;;
+esac

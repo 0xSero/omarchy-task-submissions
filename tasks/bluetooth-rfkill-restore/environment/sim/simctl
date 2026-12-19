@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Drive the simulated rfkill world (stands in for the kernel and systemd).
+
+  simctl reset                     empty world, clear logs
+  simctl boot [--after-power-loss] replay a boot of the laptop
+  simctl add NAME TYPE [SOFT]      a new rfkill switch appears (add uevent)
+  simctl remove NAME|rfkillN       a switch disappears (remove uevent)
+  simctl write ID=0|1 [ID=0|1...]  kernel-level soft writes, e.g. systemd-rfkill
+                                   restoring saved state (change uevents)
+  simctl replug                    the Bluetooth controller re-enumerates on USB
+  simctl state                     print the switches as JSON
+"""
+import json
+import shlex
+import subprocess
+import sys
+sys.path.insert(0, "/opt/rfkill-sim")
+import simlib
+
+BOOT_UNIT = "/etc/systemd/system/bluetooth-boot-block.service"
+
+
+def boot_block_service():
+    for line in open(BOOT_UNIT):
+        if line.startswith("ExecStart="):
+            cmd = line.split("=", 1)[1].strip().lstrip("-")
+            simlib.log(f"systemd: starting bluetooth-boot-block.service: {cmd}")
+            subprocess.run(shlex.split(cmd))
+
+
+def boot(power_loss):
+    simlib.op_reset()
+    simlib.log("---- boot (%s) ----" % ("previous session ended by power loss, Bluetooth was on"
+                                        if power_loss else "previous session shut down cleanly"))
+    simlib.op_add("phy0", "wlan", 0)
+    # systemd-rfkill restores the saved state as each switch appears
+    simlib.op_add("tpacpi_bluetooth_sw", "bluetooth", 0 if power_loss else 1)
+    boot_block_service()
+    if power_loss:
+        simlib.log("systemd-rfkill: restoring saved state of tpacpi_bluetooth_sw (unblocked)")
+        simlib.op_write({"tpacpi_bluetooth_sw": 0})
+    simlib.log("btusb: probing Intel Bluetooth controller")
+    simlib.op_add("hci0", "bluetooth", 0)
+    with simlib._locked() as st:
+        # BlueZ auto-powers the new adapter unless the radio is blocked
+        st["controller_cold"] = any(s["soft"] for s in st["switches"] if s["type"] == "bluetooth")
+
+
+def main(argv):
+    if not argv or argv[0] in ("-h", "--help", "help"):
+        print(__doc__)
+        return 0
+    cmd, rest = argv[0], argv[1:]
+    if cmd == "reset":
+        simlib.op_reset()
+    elif cmd == "boot":
+        boot("--after-power-loss" in rest)
+    elif cmd == "add":
+        simlib.op_add(rest[0], rest[1], int(rest[2]) if len(rest) > 2 else 0)
+    elif cmd == "remove":
+        simlib.op_remove(rest[0])
+    elif cmd == "write":
+        simlib.op_write({k: int(v) for k, v in (p.split("=", 1) for p in rest)})
+    elif cmd == "replug":
+        simlib.op_replug()
+    elif cmd == "state":
+        print(json.dumps(simlib.read_state()["switches"], indent=1))
+    else:
+        print(__doc__)
+        return 2
+    return 0
+
+
+sys.exit(main(sys.argv[1:]))

@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""Simulated bluetoothctl (subset): show | list | power on|off
+
+The adapter exists while an hci0 rfkill switch exists. It is powered when every
+Bluetooth rfkill switch is unblocked and the controller has been brought up.
+On this laptop bringing the controller up after the radio was blocked makes
+the Intel USB controller re-enumerate, so hci0's rfkill switch is recreated.
+"""
+import os
+import sys
+import time
+sys.path.insert(0, "/opt/rfkill-sim")
+import simlib
+
+ADDR = "02:00:5E:10:00:01"
+
+
+def bt(st):
+    return [s for s in st["switches"] if s["type"] == "bluetooth"]
+
+
+def hci(st):
+    return next((s for s in st["switches"] if s["name"].startswith("hci")), None)
+
+
+def powered(st):
+    return hci(st) is not None and all(s["soft"] == 0 and s["hard"] == 0 for s in bt(st)) and not st["controller_cold"]
+
+
+def main(argv):
+    st = simlib.read_state()
+    cmd = argv[0] if argv else "show"
+    if cmd == "list":
+        if hci(st):
+            print(f"Controller {ADDR} demo-laptop [default]")
+        return 0
+    if cmd == "show":
+        if not hci(st):
+            print("No default controller available")
+            return 1
+        print(f"Controller {ADDR} (public)\n\tName: demo-laptop\n\tAlias: demo-laptop")
+        print(f"\tPowered: {'yes' if powered(st) else 'no'}")
+        print(f"\tPowerState: {'on' if powered(st) else 'off-blocked'}")
+        return 0
+    if cmd == "power" and len(argv) > 1 and argv[1] in ("on", "off"):
+        if argv[1] == "off":
+            print("Changing power off succeeded")
+            return 0
+        if os.environ.get("SIM_HANG_POWER_ON"):
+            (simlib.ROOT / "hang.pid").write_text(str(os.getpid()))
+            time.sleep(3600)
+        if not hci(st) and not st["controller_cold"]:
+            print("No default controller available")
+            return 1
+        if any(s["soft"] or s["hard"] for s in bt(st)):
+            print("Failed to set power on: org.bluez.Error.Blocked")
+            return 1
+        if st["controller_cold"]:
+            simlib.log("bluetoothctl: powering controller up, USB re-enumeration")
+            simlib.op_replug()
+        st = simlib.read_state()
+        if powered(st):
+            print("Changing power on succeeded")
+            return 0
+        print("Failed to set power on: org.bluez.Error.Blocked")
+        return 1
+    print(f"bluetoothctl: unsupported in this simulator: {' '.join(argv)}", file=sys.stderr)
+    return 1
+
+
+sys.exit(main(sys.argv[1:]))
