@@ -1,0 +1,9 @@
+[Unit]
+Description=Omarchy bar
+PartOf=omarchy-session.target
+
+[Service]
+ExecStart=/usr/bin/omarchy-bar
+
+[Install]
+WantedBy=omarchy-session.target

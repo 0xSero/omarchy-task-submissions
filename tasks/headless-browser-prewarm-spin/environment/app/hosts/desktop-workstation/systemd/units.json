@@ -1,0 +1,8 @@
+{
+  "units": {
+    "omarchy-session.target": {"enabled": false, "masked": false, "active": true, "starts": 1},
+    "omarchy-bar.service": {"enabled": true, "masked": false, "active": true, "starts": 1},
+    "omarchy-browser-prewarm.service": {"enabled": true, "masked": false, "active": true, "starts": 1},
+    "automation-browser-xvfb.service": {"enabled": true, "masked": false, "active": true, "starts": 1}
+  }
+}

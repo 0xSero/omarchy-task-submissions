@@ -1,0 +1,9 @@
+[Unit]
+Description=Keep the default browser running hidden so it opens instantly
+PartOf=omarchy-session.target
+
+[Service]
+ExecStart=/usr/bin/chromium --ozone-platform=wayland --no-startup-window
+
+[Install]
+WantedBy=omarchy-session.target

@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/bin/omarchy-converge-services.sh"]
+
+[metadata]
+track = "rl"
+category = "sysops"
+difficulty = "medium"
+tags = ["systemd", "hyprland", "headless", "chromium", "prewarm", "omarchy"]
+source = "original"
+difficulty_explanation = "Disabling the prewarm unit, even with --now, looks fixed until omarchy-session.target starts again: its Wants= still pulls in a disabled unit, so only a mask holds. Masking on every host breaks prewarm on desktops, including ones masked during an earlier headless run that now need unmasking. Stopping every Chromium service also takes down the Xvfb automation browser, which never caused the spin."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60

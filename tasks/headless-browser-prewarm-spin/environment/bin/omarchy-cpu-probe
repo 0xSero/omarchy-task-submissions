@@ -1,0 +1,40 @@
+#!/usr/local/bin/python3 -IS
+"""Report simulated CPU use for the host in $SYSTEMD_STATE_DIR and $DRM_DIR.
+
+Percentages are of one core. The last line is always `total <percent>`.
+"""
+
+import glob
+import json
+import os
+import sys
+
+
+def connected(drm_dir):
+    for path in glob.glob(os.path.join(glob.escape(drm_dir), "card*-*", "status")):
+        with open(path) as handle:
+            if handle.read().strip() == "connected":
+                return True
+    return False
+
+
+try:
+    state_dir, drm_dir = os.environ["SYSTEMD_STATE_DIR"], os.environ["DRM_DIR"]
+except KeyError as missing:
+    sys.exit(f"omarchy-cpu-probe: {missing.args[0]} is not set")
+
+with open(os.path.join(state_dir, "units.json")) as handle:
+    units = json.load(handle)["units"]
+
+usage = {"Hyprland": 1.2, "chromium (wayland)": 0.0, "chromium (xvfb)": 0.0}
+if units["automation-browser-xvfb.service"]["active"]:
+    usage["chromium (xvfb)"] = 1.3
+if units["omarchy-browser-prewarm.service"]["active"]:
+    usage["chromium (wayland)"] = 0.5
+    if not connected(drm_dir):
+        # With no output, the hidden client and the compositor both spin.
+        usage["Hyprland"], usage["chromium (wayland)"] = 47.5, 56.2
+
+for name, percent in usage.items():
+    print(f"{name:<20} {percent:5.1f}")
+print(f"{'total':<20} {sum(usage.values()):5.1f}")
