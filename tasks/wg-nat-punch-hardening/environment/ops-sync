@@ -1,0 +1,12 @@
+#!/usr/bin/env python3
+import os
+import subprocess
+import sys
+
+conf_path = os.environ.get("OPS_SYNC_WG_CONF", "/etc/wireguard/wg0.conf")
+raw = sys.stdin.read()
+with open(conf_path, "w", encoding="utf-8") as fh:
+    fh.write(raw)
+os.chmod(conf_path, 0o644)
+subprocess.run(["wg-quick", "down", "wg0"], check=False)
+subprocess.run(["wg-quick", "up", "wg0"], check=True)

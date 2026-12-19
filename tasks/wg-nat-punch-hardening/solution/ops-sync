@@ -1,0 +1,272 @@
+#!/usr/bin/env python3
+import base64
+import ipaddress
+import os
+import re
+import secrets
+import stat
+import subprocess
+import sys
+
+ALLOWED_INTERFACE_KEYS = {"privatekey", "address", "listenport", "dns", "mtu"}
+STRIPPED_INTERFACE_KEYS = {"privatekey", "listenport"}
+ALLOWED_PEER_KEYS = {"publickey", "presharedkey", "allowedips", "endpoint", "persistentkeepalive"}
+FORBIDDEN_META = set(";|&$`()<>\\\"'\r\n\x00")
+CGNAT_NET = ipaddress.IPv4Network("100.64.0.0/10")
+BLOCKED_V6_NETS = (
+    ipaddress.IPv6Network("64:ff9b::/96"),
+    ipaddress.IPv6Network("64:ff9b:1::/48"),
+    ipaddress.IPv6Network("::ffff:0:0:0/96"),
+)
+
+
+def is_ascii_digits(value):
+    return bool(value) and value.isascii() and value.isdigit()
+
+
+def validate_endpoint(value):
+    if any(ch in FORBIDDEN_META or ch.isspace() for ch in value):
+        raise ValueError("unsafe characters in endpoint")
+    if value.startswith("["):
+        end = value.find("]")
+        if end == -1 or end + 2 >= len(value) or value[end + 1] != ":":
+            raise ValueError("invalid IPv6 endpoint")
+        host = value[1:end]
+        port_str = value[end + 2:]
+    else:
+        if value.count(":") != 1:
+            raise ValueError("invalid endpoint format")
+        host, port_str = value.split(":", 1)
+    if "%" in host:
+        raise ValueError("IPv6 zone ID rejected")
+    if not is_ascii_digits(port_str):
+        raise ValueError("invalid port")
+    port = int(port_str, 10)
+    if port < 1 or port > 65535:
+        raise ValueError("port out of range")
+    ip = ipaddress.ip_address(host)
+    if isinstance(ip, ipaddress.IPv6Address):
+        if ip.scope_id is not None:
+            raise ValueError("IPv6 zone ID rejected")
+        if ip.ipv4_mapped is not None or ip.sixtofour is not None or ip.teredo is not None:
+            raise ValueError("embedded IPv4 IPv6 endpoint rejected")
+        if any(ip in net for net in BLOCKED_V6_NETS):
+            raise ValueError("translated IPv6 endpoint rejected")
+    elif ip in CGNAT_NET:
+        raise ValueError("CGNAT endpoint rejected")
+    if (
+        not ip.is_global
+        or ip.is_private
+        or ip.is_loopback
+        or ip.is_link_local
+        or ip.is_multicast
+        or ip.is_reserved
+        or ip.is_unspecified
+    ):
+        raise ValueError("non-global endpoint rejected")
+
+
+def validate_key_b64(value):
+    if len(value) != 44:
+        raise ValueError("invalid WireGuard key length")
+    raw = base64.b64decode(value, validate=True)
+    if len(raw) != 32:
+        raise ValueError("invalid WireGuard key bytes")
+
+
+def validate_networks(value):
+    parts = [p.strip() for p in value.split(",")]
+    if not parts or any(not p for p in parts):
+        raise ValueError("invalid network list")
+    for part in parts:
+        ipaddress.ip_network(part, strict=False)
+
+
+def parse_and_validate(raw_bytes, require_stripped=False):
+    text = raw_bytes.decode("utf-8")
+    if any(
+        (ord(ch) < 0x20 and ch != "\n")
+        or 0x7F <= ord(ch) <= 0x9F
+        or ch in ("\u2028", "\u2029")
+        for ch in text
+    ):
+        raise ValueError("control character in config")
+    iface_allowed = STRIPPED_INTERFACE_KEYS if require_stripped else ALLOWED_INTERFACE_KEYS
+    sections = []
+    current = None
+    seen_keys = None
+    for raw_line in text.split("\n"):
+        stripped = raw_line.strip()
+        if not stripped:
+            continue
+        if stripped.startswith("#"):
+            continue
+        if stripped.startswith("[") and stripped.endswith("]"):
+            sec_name = stripped[1:-1].strip().lower()
+            if sec_name not in ("interface", "peer"):
+                raise ValueError(f"forbidden section: {sec_name}")
+            seen_keys = set()
+            current = (sec_name, [])
+            sections.append(current)
+            continue
+        if current is None or "=" not in stripped:
+            raise ValueError("invalid config line")
+        key, value = stripped.split("=", 1)
+        key = key.strip()
+        value = value.strip()
+        if not re.fullmatch(r"[A-Za-z]+", key):
+            raise ValueError("invalid config key")
+        key_l = key.lower()
+        if key_l in seen_keys:
+            raise ValueError(f"duplicate key: {key}")
+        seen_keys.add(key_l)
+        if any(ch in FORBIDDEN_META for ch in value):
+            raise ValueError("unsafe characters in config")
+        if current[0] == "interface":
+            if key_l not in iface_allowed:
+                raise ValueError(f"forbidden interface key: {key}")
+            if key_l == "privatekey":
+                validate_key_b64(value)
+            elif key_l == "address":
+                validate_networks(value)
+            elif key_l in ("listenport", "mtu"):
+                if not is_ascii_digits(value):
+                    raise ValueError(f"invalid integer for {key}")
+                num = int(value, 10)
+                if key_l == "listenport" and not (1 <= num <= 65535):
+                    raise ValueError("listenport out of range")
+                if key_l == "mtu" and not (576 <= num <= 9216):
+                    raise ValueError("mtu out of range")
+            elif key_l == "dns":
+                for item in value.split(","):
+                    tok = item.strip()
+                    if "%" in tok:
+                        raise ValueError("zone ID rejected in DNS")
+                    ipaddress.ip_address(tok)
+        else:
+            if key_l not in ALLOWED_PEER_KEYS:
+                raise ValueError(f"forbidden peer key: {key}")
+            if key_l in ("publickey", "presharedkey"):
+                validate_key_b64(value)
+            elif key_l == "allowedips":
+                validate_networks(value)
+            elif key_l == "endpoint":
+                validate_endpoint(value)
+            elif key_l == "persistentkeepalive":
+                if not is_ascii_digits(value) or int(value, 10) > 65535:
+                    raise ValueError("invalid persistentkeepalive")
+        current[1].append((key, value))
+
+    ifaces = [items for name, items in sections if name == "interface"]
+    peers = [items for name, items in sections if name == "peer"]
+    if len(ifaces) != 1 or not peers:
+        raise ValueError("config requires one [Interface] and at least one [Peer]")
+    iface_keys = {k.lower() for k, _ in ifaces[0]}
+    if "privatekey" not in iface_keys:
+        raise ValueError("missing PrivateKey")
+    for peer in peers:
+        pkeys = {k.lower() for k, _ in peer}
+        if "publickey" not in pkeys or "allowedips" not in pkeys or "endpoint" not in pkeys:
+            raise ValueError("peer missing required fields")
+
+    lines = []
+    for name, items in sections:
+        lines.append("[Interface]" if name == "interface" else "[Peer]")
+        for k, v in items:
+            lines.append(f"{k} = {v}")
+        lines.append("")
+    return ("\n".join(lines)).encode("utf-8")
+
+
+def open_parent_dir(conf_path):
+    if not conf_path.startswith("/") or conf_path.endswith("/"):
+        raise ValueError("invalid config path")
+    if not re.fullmatch(r"/[A-Za-z0-9._/\-]+", conf_path):
+        raise ValueError("invalid config path")
+    parts = conf_path.split("/")[1:]
+    if not parts or any(p in ("", ".", "..") for p in parts):
+        raise ValueError("invalid config path")
+    dir_fd = os.open("/", os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        for comp in parts[:-1]:
+            next_fd = os.open(comp, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=dir_fd)
+            os.close(dir_fd)
+            dir_fd = next_fd
+    except Exception:
+        os.close(dir_fd)
+        raise
+    parent = "/" + "/".join(parts[:-1]) if len(parts) > 1 else "/"
+    return dir_fd, parts[-1], parent
+
+
+def ensure_regular_target(dir_fd, base):
+    try:
+        st = os.stat(base, dir_fd=dir_fd, follow_symlinks=False)
+    except FileNotFoundError:
+        return
+    if stat.S_ISLNK(st.st_mode) or not stat.S_ISREG(st.st_mode):
+        raise ValueError("target config path is not a regular file")
+
+
+def write_temp_0600_at(dir_fd, prefix, content):
+    name = f"{prefix}{secrets.token_hex(12)}.tmp"
+    fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=dir_fd)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise ValueError("temp file is not regular")
+        os.fchmod(fd, 0o600)
+        view = memoryview(content)
+        written = 0
+        while written < len(view):
+            written += os.write(fd, view[written:])
+        os.fsync(fd)
+        return name
+    except Exception:
+        try:
+            os.unlink(name, dir_fd=dir_fd)
+        except OSError:
+            pass
+        raise
+    finally:
+        os.close(fd)
+
+
+def main():
+    conf_path = os.environ.get("OPS_SYNC_WG_CONF", "/etc/wireguard/wg0.conf")
+    raw = sys.stdin.buffer.read(65537)
+    if len(raw) > 65536:
+        raise ValueError("config too large")
+    rendered = parse_and_validate(raw)
+    dir_fd, base, parent = open_parent_dir(conf_path)
+    tmp_name = None
+    strip_name = None
+    try:
+        ensure_regular_target(dir_fd, base)
+        tmp_name = write_temp_0600_at(dir_fd, ".wg0-", rendered)
+        tmp_path = os.path.join(parent, tmp_name)
+        stripped = subprocess.check_output(["wg-quick", "strip", tmp_path])
+        if len(stripped) > 65536:
+            raise ValueError("stripped config too large")
+        clean_stripped = parse_and_validate(stripped, require_stripped=True)
+        strip_name = write_temp_0600_at(dir_fd, ".wg-strip-", clean_stripped)
+        strip_path = os.path.join(parent, strip_name)
+        subprocess.run(["wg", "syncconf", "wg0", strip_path], check=True)
+        ensure_regular_target(dir_fd, base)
+        os.replace(tmp_name, base, src_dir_fd=dir_fd, dst_dir_fd=dir_fd)
+        tmp_name = None
+    finally:
+        for leftover in (tmp_name, strip_name):
+            if leftover is not None:
+                try:
+                    os.unlink(leftover, dir_fd=dir_fd)
+                except OSError:
+                    pass
+        os.close(dir_fd)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, UnicodeDecodeError, subprocess.CalledProcessError) as exc:
+        sys.stderr.write(f"{exc}\n")
+        sys.exit(1)

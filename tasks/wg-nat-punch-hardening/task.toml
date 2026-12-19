@@ -1,0 +1,22 @@
+schema_version = "1.4"
+artifacts = [
+  "/app/wg_punch.py",
+  "/app/ops-sync",
+  "/etc/ufw/user.rules.mock",
+]
+
+[metadata]
+track = "rl"
+category = "security-net"
+difficulty = "ultra-hard"
+tags = ["wireguard", "stun", "nat-traversal", "udp", "security", "firewall"]
+source = "original"
+difficulty_explanation = "Every layer drops real traffic or leaves an injection hole. Fixing only STUN XOR leaves padded attributes and variable-IHL frames broken, skipping birthday-paradox spraying fails Symmetric-to-Cone traversal, and naive config writing exposes PostUp hooks, private SSRF endpoints, world-readable keys, and wg-quick teardowns."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120
