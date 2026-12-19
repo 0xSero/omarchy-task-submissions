@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""Broken starting keyring repair tool: naive line joiner without GKeyFile
+escaping, binary detection, CRLF/U+2028 handling, or fail-closed validation.
+"""
+
+import os
+from pathlib import Path
+
+
+def main() -> int:
+    kdir = Path(
+        os.environ.get("OMARCHY_KEYRING_DIR")
+        or Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "keyrings"
+    )
+    if not kdir.is_dir():
+        return 0
+    for path in sorted(kdir.glob("*.keyring")):
+        text = path.read_text(errors="replace")
+        out = []
+        for line in text.splitlines():
+            if out and "=" not in line and not line.startswith("[") and line.strip():
+                out[-1] = out[-1] + "\\n" + line
+            else:
+                out.append(line)
+        path.write_text("\n".join(out) + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
