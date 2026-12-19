@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/omarchy/bin/omarchy-brightness-keyboard"]
+
+[metadata]
+track = "rl"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["keyboard-backlight", "brightness", "state", "locking", "shell"]
+source = "https://github.com/omacom/omarchy/pull/6760"
+difficulty_explanation = "omarchy-brightness-keyboard delegates off/restore to brightnessctl -sd / -rd, so a hardware idle timeout that turns the backlight to 0 before lock overwrites the saved snapshot with 0 and leaves the keyboard dark after unlock. Tempting fixes fail: ignoring 0 during off without tracking manual adjustments resurrects the backlight after an intentional down/cycle to 0; relying only on lock-time snapshots misses timeouts before the first lock; sending a redundant 'set 0' on an already-zero keyboard disrupts hardware wake triggers; guessing a saved state from an initial unknown 0 corrupts state; failing to propagate brightnessctl get/set errors corrupts saved brightness on hardware failures."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120
