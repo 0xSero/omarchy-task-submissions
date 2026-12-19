@@ -1,0 +1,4 @@
+#!/bin/bash
+set -eu
+echo "$*" >> "$SIM_STATE/systemctl.log"
+[[ "$*" == "enable ufw" ]] || echo "systemctl $*" >> "$SIM_STATE/kernel.log"

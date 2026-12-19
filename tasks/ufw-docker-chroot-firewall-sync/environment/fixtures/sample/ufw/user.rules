@@ -1,0 +1,5 @@
+-A ufw-user-input -p udp --dport 51820 -j ACCEPT
+-A ufw-user-input -p udp --dport 53317 -j ACCEPT
+-A ufw-user-input -p tcp --dport 53317 -j ACCEPT
+-A ufw-user-input -s 172.16.0.0/12 -d 172.17.0.1 -p udp --dport 53 -j ACCEPT
+-A ufw-user-input -s 192.168.0.0/16 -d 172.17.0.1 -p udp --dport 53 -j ACCEPT

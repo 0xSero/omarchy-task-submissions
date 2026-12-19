@@ -1,0 +1,19 @@
+#!/bin/bash
+set -eu
+PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+[[ "$*" == install ]] || exit 2
+echo install >> "$SIM_STATE/docker.log"
+if ! ufw status | grep -Fxq 'Status: active'; then
+  echo 'ufw-docker: UFW must be active' >&2
+  exit 3
+fi
+
+python3 /app/lib/docker_firewall.py
+# Simulate a package error after it has already touched its output.
+if [[ -f "$SIM_STATE/fail-install" ]]; then
+  echo failed >> "$SIM_STATE/docker.log"
+  echo 'ufw-docker: install aborted after write' >&2
+  exit 4
+fi
+echo installed >> "$SIM_STATE/docker.log"
