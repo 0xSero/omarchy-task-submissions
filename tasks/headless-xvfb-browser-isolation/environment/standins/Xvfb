@@ -1,0 +1,146 @@
+#!/usr/local/bin/python3 -I
+"""Offline stand-in for Xvfb: real argument handling and lifecycle, no drawing."""
+
+import json
+import os
+import re
+import signal
+import socket
+import sys
+from pathlib import Path
+
+STATE_DIR = Path(os.environ.get("XVFB_STATE_DIR") or "/tmp/.xvfb-state")
+FLAGS = {"-ac", "-nocursor", "-noreset", "-reset", "-terminate", "-nolock", "-shmem",
+         "+render", "+iglx", "-iglx", "+bs", "-bs", "-br", "-wr", "-nopn",
+         "+xinerama", "-xinerama", "-retro", "-once"}
+VALUES = {"-nolisten", "-listen", "-dpi", "-auth", "-fbdir", "-fp", "-maxclients",
+          "-pixdepths", "-linebias", "-blackpixel", "-whitepixel", "-audit", "-s", "-to",
+          "-render", "-cc", "-ardelay", "-arinterval"}
+
+
+def fatal(message):
+    print(f"(EE)\nFatal server error:\n(EE) {message}\n(EE)", file=sys.stderr)
+    sys.exit(1)
+
+
+def egl_vendors():
+    """EGL vendor libraries in the order libglvnd would try them."""
+    listed = os.environ.get("__EGL_VENDOR_LIBRARY_FILENAMES")
+    if listed:
+        files = [Path(f) for f in listed.split(":") if f]
+    else:
+        dirs = os.environ.get("__EGL_VENDOR_LIBRARY_DIRS")
+        dirs = dirs.split(":") if dirs else ["/etc/glvnd/egl_vendor.d",
+                                             os.environ.get("GLVND_VENDOR_DIR", "")]
+        files = [f for d in dirs if d for f in sorted(Path(d).glob("*.json"))]
+    vendors = []
+    for file in files:
+        try:
+            vendors.append(json.loads(file.read_text())["ICD"]["library_path"])
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    return vendors
+
+
+def init_glx():
+    """Software GLX loads swrast, which pulls in every installed EGL vendor."""
+    if any("nvidia" in vendor for vendor in egl_vendors()):
+        print("(EE)\n"
+              "(EE) Backtrace:\n"
+              "(EE) 0: Xvfb (xorg_backtrace+0x82)\n"
+              "(EE) 1: /usr/lib/libc.so.6 (__sigaction+0x50)\n"
+              "(EE) 2: /usr/lib/libnvidia-egl-gbm.so.1 (loadEGLExternalPlatform+0x1f)\n"
+              "(EE) 3: /usr/lib/libEGL_nvidia.so.0 (__egl_Main+0x3c1)\n"
+              "(EE) 4: /usr/lib/libEGL.so.1 (eglGetProcAddress+0x2be)\n"
+              "(EE) 5: /usr/lib/dri/swrast_dri.so (__driDriverGetExtensions_swrast+0x9)\n"
+              "(EE) Loaded: swrast_dri.so -> libEGL.so.1 -> libEGL_nvidia.so.0"
+              " -> libnvidia-egl-gbm.so.1\n"
+              "(EE) Segmentation fault at address 0x0\n"
+              "(EE)\nFatal server error:\n"
+              "(EE) Caught signal 11 (Segmentation fault). Server aborting\n(EE)",
+              file=sys.stderr)
+        sys.exit(139)
+
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
+
+
+def main(argv):
+    number, width, height, depth = None, 1280, 1024, 24
+    glx, displayfd = True, None
+    args = iter(argv)
+
+    def value(option):
+        found = next(args, None)
+        if found is None:
+            fatal(f"Required argument to {option} not specified")
+        return found
+
+    for arg in args:
+        if re.fullmatch(r":\d+", arg):
+            number = int(arg[1:])
+        elif arg == "-screen":
+            value(arg)
+            geometry = value(arg)
+            match = re.fullmatch(r"(\d+)x(\d+)(?:x(\d+)(?:\+\d+)?)?", geometry)
+            if not match:
+                fatal(f"Invalid screen configuration {geometry}")
+            width, height, depth = int(match[1]), int(match[2]), int(match[3] or 24)
+        elif arg in ("-extension", "+extension"):
+            if value(arg) == "GLX":
+                glx = arg == "+extension"
+        elif arg == "-displayfd":
+            displayfd = int(value(arg))
+        elif arg in FLAGS:
+            continue
+        elif arg in VALUES:
+            value(arg)
+        else:
+            fatal(f"Unrecognized option: {arg}")
+
+    if number is None:
+        number = 0
+        while displayfd is not None and Path(f"/tmp/.X{number}-lock").exists():
+            number += 1
+    if glx:
+        init_glx()
+
+    lock = Path(f"/tmp/.X{number}-lock")
+    if lock.exists():
+        if alive(int(lock.read_text())):
+            fatal(f"Server is already active for display {number}")
+        lock.unlink()
+    endpoint = Path(f"/tmp/.X11-unix/X{number}")
+    state = STATE_DIR / f"{number}.json"
+
+    def stop(*_):
+        raise SystemExit(0)
+
+    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(sig, stop)
+    try:
+        lock.write_text(f"{os.getpid():>10}\n")
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        state.write_text(json.dumps({"display": f":{number}", "pid": os.getpid(),
+                                     "width": width, "height": height, "depth": depth,
+                                     "args": argv}))
+        endpoint.parent.mkdir(exist_ok=True)
+        endpoint.unlink(missing_ok=True)
+        with socket.socket(socket.AF_UNIX) as server:
+            server.bind(str(endpoint))
+            server.listen()
+            if displayfd is not None:
+                os.write(displayfd, f"{number}\n".encode())
+            while True:
+                signal.pause()
+    finally:
+        for path in (endpoint, state, lock):
+            path.unlink(missing_ok=True)
+
+
+main(sys.argv[1:])

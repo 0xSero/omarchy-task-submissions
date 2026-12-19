@@ -1,0 +1,62 @@
+#!/bin/bash
+# Run Chromium for automation on a private virtual display.
+#
+#   omarchy-headless-browser <profile> [cdp-port]
+#
+# The profile lives in /app/state/profiles/<profile>. SCREEN_WIDTH and
+# SCREEN_HEIGHT size the virtual display (default 1920x1080).
+set -euo pipefail
+
+profile=${1:?usage: omarchy-headless-browser <profile> [cdp-port]}
+port=${2:-9222}
+width=${SCREEN_WIDTH:-1920}
+height=${SCREEN_HEIGHT:-1080}
+profile_dir=/app/state/profiles/$profile
+xvfb_pid='' browser_pid=''
+
+cleanup() {
+  for pid in $browser_pid $xvfb_pid; do
+    kill "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+  done
+}
+trap cleanup EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+
+mkdir -p "$profile_dir"
+
+# Hyprland's Xwayland owns the low display numbers, so search from :99.
+DISPLAY_NUM=99
+while [[ -e /tmp/.X$DISPLAY_NUM-lock || -e /tmp/.X11-unix/X$DISPLAY_NUM ]]; do
+  DISPLAY_NUM=$((DISPLAY_NUM + 1))
+done
+
+Xvfb ":$DISPLAY_NUM" -screen 0 "${width}x${height}x24" -nolisten tcp &
+xvfb_pid=$!
+
+until [[ -e /tmp/.X11-unix/X$DISPLAY_NUM ]]; do
+  if ! kill -0 "$xvfb_pid" 2>/dev/null; then
+    status=0
+    wait "$xvfb_pid" || status=$?
+    echo "omarchy-headless-browser: Xvfb exited with status $status" >&2
+    exit "$((status ? status : 1))"
+  fi
+  sleep 0.05
+done
+
+# Isolate the browser from the desktop: without this it opens a window on the
+# user's Hyprland session instead of the virtual display.
+unset WAYLAND_DISPLAY OZONE_PLATFORM
+export DISPLAY=":$DISPLAY_NUM"
+
+chromium \
+  --user-data-dir="$profile_dir" \
+  --remote-debugging-address=127.0.0.1 \
+  --remote-debugging-port="$port" \
+  --no-first-run \
+  --no-default-browser-check \
+  --ozone-platform=x11 \
+  --password-store=basic &
+browser_pid=$!
+wait "$browser_pid"

@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/bin/omarchy-headless-browser"]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "hard"
+tags = ["xvfb", "chromium", "hyprland", "nvidia", "gdk-scale", "systemd"]
+source = "original"
+difficulty_explanation = "Three faults are stacked, and each hides the next. Xvfb's software GLX setup loads NVIDIA's EGL vendor library and segfaults, so the browser never starts. Once Xvfb runs, GDK_SCALE=2 inherited from Hyprland's systemd user environment halves the viewport, even though the launcher already unsets the Wayland variables and looks isolated. With the scale fixed, new profiles fill the screen but existing ones still reopen at the small window size saved in Chromium's Preferences. Passing only a window size still leaves the viewport halved, a fixed 1920x1080 breaks other screen sizes, and editing the sample profile or driver files fixes only the container."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
