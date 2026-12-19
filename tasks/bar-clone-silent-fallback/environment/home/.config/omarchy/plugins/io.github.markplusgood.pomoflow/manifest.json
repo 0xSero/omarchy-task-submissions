@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.markplusgood.pomoflow",
+  "name": "Pomoflow",
+  "version": "1.0.0",
+  "author": "markplusgood",
+  "license": "MIT",
+  "description": "Pomodoro timer in the bar.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Pomoflow",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

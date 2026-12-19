@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.markplusgood.rise",
+  "name": "Rise",
+  "version": "1.0.0",
+  "author": "markplusgood",
+  "license": "MIT",
+  "description": "Wake-up alarms in the bar.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Rise",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

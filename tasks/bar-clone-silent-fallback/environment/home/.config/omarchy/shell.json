@@ -1,0 +1,61 @@
+{
+  "bar": {
+    "background": "glassy",
+    "centerAnchor": "omarchy.clock",
+    "id": "demo.bar",
+    "layout": {
+      "left": [
+        {
+          "id": "omarchy.menu"
+        },
+        {
+          "id": "omarchy.workspaces"
+        }
+      ],
+      "center": [
+        {
+          "id": "omarchy.clock",
+          "format": "dddd HH:mm"
+        },
+        {
+          "id": "io.github.markplusgood.pomoflow",
+          "soundPack": "classic"
+        },
+        {
+          "id": "omarchy.weather"
+        },
+        {
+          "id": "omarchy.indicators"
+        }
+      ],
+      "right": [
+        {
+          "id": "omarchy.tray"
+        },
+        {
+          "id": "io.github.markplusgood.rise"
+        },
+        {
+          "id": "omarchy.keyboard-layout"
+        },
+        {
+          "id": "omarchy.network"
+        },
+        {
+          "id": "omarchy.audio"
+        },
+        {
+          "id": "io.github.kaplanhalil.topstats",
+          "gpuDevice": "off",
+          "showGpuValue": false
+        },
+        {
+          "id": "omarchy.battery"
+        }
+      ]
+    },
+    "position": "top"
+  },
+  "plugins": [],
+  "version": 1
+}

@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/home/demo/.config/omarchy/plugins/demo.bar", "/home/demo/.config/omarchy/shell.json"]
+
+[metadata]
+track = "benchmark"
+category = "plugins-apps"
+difficulty = "hard"
+tags = ["omarchy", "quickshell", "qml", "bar", "plugins", "update-regression", "javascript"]
+source = "https://github.com/omacom/omarchy/blob/9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c/shell/shell.qml"
+difficulty_explanation = "Two stacked faults behind a silent fallback. Omarchy 4.6.1 deleted Ui/ScreenMoveRemap.qml, so the cloned bar fails to compile ('ScreenMoveRemap is not a type') and shell.qml quietly loads the stock omarchy.bar, whose tooltip label is plain text, so the '<html>...<br>' TopStats popup collapses to one line; the only trace is a warning in the Quickshell log. Once the missing type is vendored, the bar loads but its bindPluginBarApi still assigns centerSectionRevealHeld/_centerHoverRevealSuppressed, which 4.6 removed from PluginBarApi; the assignment throws, every third-party widget gets no bar API and TopStats shows no popup at all. Tempting wrong fixes: pointing shell.json back at omarchy.bar or copying the stock Bar.qml over the clone (loads cleanly but loses the autohide/glassy customisations and the rich-text tooltip); restoring ScreenMoveRemap.qml into /usr/share/omarchy/shell/Ui (lost on the next update and reset by the verifier); vendoring the file only (the API binding still throws); deleting the ScreenMoveRemap block but leaving the 'remapGuard' reference (ReferenceError); or forcing every tooltip to RichText (breaks plain multi-line tooltips from other widgets)."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120

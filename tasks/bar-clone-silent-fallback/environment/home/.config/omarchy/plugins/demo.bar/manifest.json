@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "demo.bar",
+  "name": "Demo bar",
+  "version": "1.0.0",
+  "author": "demo",
+  "description": "Status bar with widgets (local copy of omarchy.bar)",
+  "kinds": [
+    "bar"
+  ],
+  "entryPoints": {
+    "bar": "Bar.qml"
+  }
+}
