@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/repair.py"]
+
+[metadata]
+track = "rl"
+category = "plugins-apps"
+difficulty = "medium"
+tags = ["quickshell", "subprocess", "telemetry"]
+source = "original"
+difficulty_explanation = "A stalled helper can block the same stream being closed. A stop can also arrive before the child is registered or after its pipe closes."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
