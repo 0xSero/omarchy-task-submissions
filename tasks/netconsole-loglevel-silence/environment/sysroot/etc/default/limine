@@ -1,0 +1,9 @@
+TARGET_OS_NAME="Omarchy"
+
+ESP_PATH="/boot"
+
+KERNEL_CMDLINE[default]="cryptdevice=PARTUUID=00000000-0000-4000-8000-000000000001:root root=/dev/mapper/root zswap.enabled=0 rootflags=subvol=@ rw rootfstype=btrfs"
+KERNEL_CMDLINE[default]+="quiet splash loglevel=0"
+
+ENABLE_UKI=yes
+BOOT_ORDER="*, *fallback, Snapshots"
