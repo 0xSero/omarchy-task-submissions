@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+import json
+import os
+import re
+import sys
+import tempfile
+
+STATE_DIR = os.environ.get("HWMON_STATE_DIR", "/var/lib/hwmon")
+DEVICES = {"amdgpu": "amdgpu.json", "nct6797": "nct6797.json"}
+TEMP_KEYS = [f"pwm2_auto_point{i}_temp" for i in range(1, 6)]
+PWM_KEYS = [f"pwm2_auto_point{i}_pwm" for i in range(1, 6)]
+UINT_RE = re.compile(r"[0-9]+")
+
+
+def state_path(device):
+    if device not in DEVICES:
+        sys.stderr.write(f"unknown device: {device}\n")
+        sys.exit(2)
+    return os.path.join(STATE_DIR, DEVICES[device])
+
+
+def load_state(device):
+    path = state_path(device)
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    try:
+        fh = os.fdopen(fd, "r", encoding="utf-8")
+    except Exception:
+        os.close(fd)
+        raise
+    with fh:
+        return json.load(fh), path
+
+
+def save_state(path, data):
+    directory = os.path.dirname(path) or "."
+    payload = (json.dumps(data, indent=2) + "\n").encode("utf-8")
+    fd, tmp_path = tempfile.mkstemp(prefix=".hwmon-", dir=directory)
+    try:
+        os.fchmod(fd, 0o644)
+        view = memoryview(payload)
+        written = 0
+        while written < len(view):
+            written += os.write(fd, view[written:])
+        os.close(fd)
+        fd = -1
+        os.replace(tmp_path, path)
+    except Exception:
+        if fd >= 0:
+            os.close(fd)
+        try:
+            os.unlink(tmp_path)
+        except OSError:
+            pass
+        raise
+
+
+def main():
+    args = sys.argv[1:]
+    if not args or args[0] == "list":
+        print("hwmon0 amdgpu")
+        print("hwmon1 nct6797")
+        return
+
+    cmd = args[0]
+    if cmd == "dump" and len(args) == 2:
+        data, _ = load_state(args[1])
+        print(json.dumps(data, indent=2))
+        return
+
+    if cmd == "read" and len(args) == 3:
+        data, _ = load_state(args[1])
+        if args[2] not in data:
+            sys.stderr.write(f"ENOENT: {args[2]}\n")
+            sys.exit(2)
+        print(data[args[2]])
+        return
+
+    if cmd == "write" and len(args) == 4:
+        device, key, raw_value = args[1], args[2], args[3]
+        data, path = load_state(device)
+        if key not in data or key in ("name", "fan1_input", "temp1_input"):
+            sys.stderr.write(f"EINVAL: unwritable attribute {key}\n")
+            sys.exit(22)
+        if not UINT_RE.fullmatch(raw_value):
+            sys.stderr.write(f"EINVAL: expected integer for {key}\n")
+            sys.exit(22)
+        val = int(raw_value, 10)
+
+        if device == "nct6797":
+            if key in TEMP_KEYS:
+                if val < 0 or val > 120000:
+                    sys.stderr.write(f"EINVAL: {key}={val} out of range 0..120000\n")
+                    sys.exit(22)
+                idx = TEMP_KEYS.index(key)
+                if idx > 0 and val < data[TEMP_KEYS[idx - 1]]:
+                    sys.stderr.write(
+                        f"EINVAL: {key}={val} below {TEMP_KEYS[idx - 1]}={data[TEMP_KEYS[idx - 1]]}\n"
+                    )
+                    sys.exit(22)
+                if idx < 4 and val > data[TEMP_KEYS[idx + 1]]:
+                    sys.stderr.write(
+                        f"EINVAL: {key}={val} above {TEMP_KEYS[idx + 1]}={data[TEMP_KEYS[idx + 1]]}\n"
+                    )
+                    sys.exit(22)
+            elif key in PWM_KEYS:
+                if val < 0 or val > 255:
+                    sys.stderr.write(f"EINVAL: {key}={val} out of range 0..255\n")
+                    sys.exit(22)
+            elif key == "pwm2_enable":
+                if val not in (0, 1, 2, 5):
+                    sys.stderr.write(f"EINVAL: pwm2_enable={val}\n")
+                    sys.exit(22)
+            elif key in ("pwm2_step_up_time", "pwm2_step_down_time", "pwm2_temp_tolerance"):
+                if val < 0 or val > 60000:
+                    sys.stderr.write(f"EINVAL: {key}={val} out of range\n")
+                    sys.exit(22)
+        elif device == "amdgpu":
+            if key == "pwm1_enable" and val not in (0, 1, 2):
+                sys.stderr.write(f"EINVAL: pwm1_enable={val}\n")
+                sys.exit(22)
+            if key == "pwm1" and (val < 0 or val > 255):
+                sys.stderr.write(f"EINVAL: pwm1={val}\n")
+                sys.exit(22)
+
+        data[key] = val
+        save_state(path, data)
+        return
+
+    sys.stderr.write("usage: hwmon-ctl list | dump <dev> | read <dev> <attr> | write <dev> <attr> <val>\n")
+    sys.exit(2)
+
+
+if __name__ == "__main__":
+    main()

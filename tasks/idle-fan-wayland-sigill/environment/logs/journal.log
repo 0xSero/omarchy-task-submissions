@@ -1,0 +1,10 @@
+2026-12-18T08:11:02Z workstation kernel: amdgpu 0000:03:00.0: initialized fan curve controller (cached tachometer)
+2026-12-18T08:11:03Z workstation systemd-modules-load[312]: Module list loaded; nct6775 not configured under /etc/modules-load.d/
+2026-12-18T08:11:19Z workstation chromium[1842]: [1842:1842:ERROR:gbm_pixmap_wayland.cc(94)] Failed to import DRM format modifier 0x02000001d0d80400 via mesa radeonsi
+2026-12-18T08:11:19Z workstation kernel: traps: chromium[1842] trap invalid opcode ip:7f4a19c20410 sp:7ffd0812ab80 error:0 in libvulkan_radeon.so
+2026-12-18T08:11:20Z workstation systemd-coredump[1849]: Process 1842 (chromium) dumped core with SIGILL (ud2) on native Wayland
+2026-12-18T08:11:21Z workstation chromium[1854]: GPU process exited unexpectedly: falling back to software rendering
+2026-12-18T08:11:27Z workstation notes-electron[2109]: [2109:2109:ERROR:gbm_pixmap_wayland.cc(94)] Failed to import DRM format modifier 0x02000001d0d80400 via mesa radeonsi
+2026-12-18T08:11:27Z workstation systemd-coredump[2115]: Process 2109 (notes-electron) dumped core with SIGILL (ud2) on native Wayland
+2026-12-18T08:11:28Z workstation notes-electron[2120]: GPU process exited unexpectedly: falling back to software rendering
+2026-12-18T08:14:02Z workstation systemd-sleep[2390]: Returning from suspend.target; no fan-curve.service scheduled

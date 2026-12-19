@@ -1,0 +1,7 @@
+{
+  "name": "amdgpu",
+  "pwm1_enable": 2,
+  "pwm1": 0,
+  "fan1_input": 777,
+  "temp1_input": 38000
+}

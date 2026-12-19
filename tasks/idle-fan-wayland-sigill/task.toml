@@ -1,0 +1,26 @@
+schema_version = "1.4"
+artifacts = [
+  "/app/bin/apply-fan-curve",
+  "/etc/modules-load.d/nct6775.conf",
+  "/etc/systemd/system/fan-curve.service",
+  "/home/demo/.config/chrome-flags.conf",
+  "/home/demo/.config/chromium-flags.conf",
+  "/home/demo/.config/hypr/hyprland.lua",
+  "/var/lib/hwmon/amdgpu.json",
+]
+
+[metadata]
+track = "rl"
+category = "composed"
+difficulty = "ultra-hard"
+tags = ["hwmon", "fans", "wayland", "chromium", "electron", "systemd"]
+source = "original"
+difficulty_explanation = "Four faults stack into one idle-fan symptom. A naive patch lowers GPU fan PWM on the frozen amdgpu sensor, disables GPU rendering in Chrome flags alone, forgets the missing nct6775 modules-load entry or resume service wiring, or reorders fan writes in one fixed direction that fails with EINVAL on the opposite threshold transition."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120
