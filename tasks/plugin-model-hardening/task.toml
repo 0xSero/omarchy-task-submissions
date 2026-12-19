@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/Model.js"]
+
+[metadata]
+track = "rl"
+category = "plugins-apps"
+difficulty = "medium"
+tags = ["qml", "javascript", "bar-plugin", "data-sanitizing"]
+source = "original"
+difficulty_explanation = "Each bug passes the happy path: the sort looks right until a repo and a GitHub row meet, dedupe looks right until the shorter mount comes second, ages look right until a timestamp is in the future, and fan values look right until the daemon reports garbage. The fixes must also stay total on hostile input."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
