@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/home/demo/.local/share/icons/hicolor/index.theme"]
+
+[metadata]
+track = "benchmark"
+category = "plugins-apps"
+difficulty = "medium"
+tags = ["icon-theme", "hicolor", "gtk", "qt", "flatpak", "xdg", "tray"]
+source = "https://specifications.freedesktop.org/icon-theme-spec/latest/"
+difficulty_explanation = "Pinta's icons are in its own directory and Telegram's index looks fine, so the cause is easy to miss: GTK and Qt take hicolor's whole layout from the first index.theme on the search path and never merge in later ones. The tempting fix lists only Pinta's scalable/actions and 16x16/actions. Pinta then works, but Blueman's scalable/status tray icons and any other hicolor directory stay hidden. Deleting the user index, or replacing it with the system one, brings back the full layout but loses symbolic/apps, which this hicolor package doesn't define, so Telegram's tray goes blank again. Listing directories without their [section] and Size does nothing."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120

@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""Show which file each icon of an app resolves to, as its toolkit would."""
+
+import json
+import os
+import sys
+
+sys.path.insert(0, "/opt/desktop-sim")
+import iconlookup  # noqa: E402
+
+APPS = "/opt/desktop-sim/apps.json"
+
+
+def main(argv):
+    with open(APPS) as fh:
+        apps = json.load(fh)
+    if not argv or argv[0] in {"-h", "--help", "--list"}:
+        print("usage: app-icons <app>|--all\napps: " + ", ".join(sorted(apps)))
+        return 0
+    names = sorted(apps) if argv[0] == "--all" else argv
+    missing = 0
+    for name in names:
+        app = apps.get(name)
+        if app is None:
+            print(f"unknown app: {name}", file=sys.stderr)
+            return 2
+        print(f"== {name}: {app['title']}")
+        for label, icon, size in app["icons"]:
+            path = iconlookup.lookup(icon, size, extra_paths=app["search_paths"])
+            if path is None:
+                missing += 1
+                shown = "MISSING (red missing-icon mark)"
+            else:
+                shown = path
+                if os.path.islink(path):
+                    shown += f" -> {os.path.realpath(path)}"
+            print(f"  {label:24} {icon} @{size}px: {shown}")
+    return 1 if missing else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
