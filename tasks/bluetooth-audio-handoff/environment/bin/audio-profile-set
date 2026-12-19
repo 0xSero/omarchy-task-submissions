@@ -1,0 +1,97 @@
+#!/bin/bash
+set -euo pipefail
+
+card="${1:-}"
+target_profile="${2:-}"
+expected_sinks="${3:-0}"
+expected_sources="${4:-0}"
+poll_interval="${POLL_INTERVAL_SEC:-0.02}"
+max_ticks="${MAX_TICKS:-12}"
+
+[[ -n $card && -n $target_profile ]] || {
+  echo "Usage: audio-profile-set <card> <profile> <expected_sinks> <expected_sources>" >&2
+  exit 2
+}
+
+card_info=$(pactl -f json list cards 2>/dev/null | jq -ec --arg card "$card" 'first(.[] | select(.name == $card))') || {
+  echo "Audio card is not available" >&2
+  exit 1
+}
+
+card_index=$(jq -r '.index' <<<"$card_info")
+old_profile=$(jq -r '.active_profile // ""' <<<"$card_info")
+
+endpoint_filter='
+  def belongs_to_card($card_index; $card_name):
+    ((.card // -1) == $card_index)
+    or ((.properties["device.name"] // "") == $card_name);
+  [.[] | select(belongs_to_card($card_index; $card_name)) | {index, name, mute}]
+'
+
+# Bug: converts failed pactl reads or invalid JSON into an empty list.
+read_endpoints() {
+  local kind="$1"
+  local payload
+  if payload=$(pactl -f json list "$kind" 2>/dev/null) && jq -e 'type == "array"' <<<"$payload" >/dev/null 2>&1; then
+    printf '%s\n' "$payload"
+  else
+    printf '[]\n'
+  fi
+}
+
+old_sinks=$(read_endpoints sinks | jq -c --argjson card_index "$card_index" --arg card_name "$card" "$endpoint_filter")
+old_sources=$(read_endpoints sources | jq -c --argjson card_index "$card_index" --arg card_name "$card" "$endpoint_filter")
+
+mute_unmuted() {
+  local kind="$1"
+  local states="$2"
+  local idx muted
+  while IFS=$'\t' read -r idx muted; do
+    [[ -n $idx && $muted == false ]] || continue
+    pactl "set-${kind}-mute" "$idx" true >/dev/null 2>&1 || true
+  done < <(jq -r '.[] | [.index, .mute] | @tsv' <<<"$states")
+}
+
+restore_unmuted() {
+  local kind="$1"
+  local states="$2"
+  local idx muted
+  while IFS=$'\t' read -r idx muted; do
+    [[ -n $idx && $muted == false ]] || continue
+    pactl "set-${kind}-mute" "$idx" false >/dev/null 2>&1 || true
+  done < <(jq -r '.[] | [.index, .mute] | @tsv' <<<"$states")
+}
+
+mute_unmuted sink "$old_sinks"
+mute_unmuted source "$old_sources"
+
+pactl set-card-profile "$card" "$target_profile" >/dev/null
+
+stable=0
+tick=0
+new_sinks="[]"
+new_sources="[]"
+
+while (( tick < max_ticks )); do
+  tick=$((tick + 1))
+  active_now=$(pactl -f json list cards 2>/dev/null | jq -r --arg card "$card" 'first(.[] | select(.name == $card) | .active_profile) // ""' 2>/dev/null || true)
+  new_sinks=$(read_endpoints sinks | jq -c --argjson card_index "$card_index" --arg card_name "$card" "$endpoint_filter")
+  new_sources=$(read_endpoints sources | jq -c --argjson card_index "$card_index" --arg card_name "$card" "$endpoint_filter")
+  sink_count=$(jq 'length' <<<"$new_sinks")
+  source_count=$(jq 'length' <<<"$new_sources")
+
+  if [[ $active_now == "$target_profile" && $sink_count -eq $expected_sinks && $source_count -eq $expected_sources ]]; then
+    stable=$((stable + 1))
+    if (( stable >= 2 )); then
+      restore_unmuted sink "$new_sinks"
+      restore_unmuted source "$new_sources"
+      exit 0
+    fi
+  else
+    stable=0
+  fi
+  sleep "$poll_interval"
+done
+
+echo "Timed out waiting for profile $target_profile" >&2
+exit 1
