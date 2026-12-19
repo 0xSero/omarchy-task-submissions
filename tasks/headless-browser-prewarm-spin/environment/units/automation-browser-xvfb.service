@@ -1,0 +1,8 @@
+[Unit]
+Description=Automation browser (Chromium on a private Xvfb display)
+
+[Service]
+ExecStart=/usr/bin/xvfb-run /usr/bin/chromium --ozone-platform=x11 --remote-debugging-port=9222
+
+[Install]
+WantedBy=default.target

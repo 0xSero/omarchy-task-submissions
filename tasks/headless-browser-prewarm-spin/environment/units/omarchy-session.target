@@ -1,0 +1,3 @@
+[Unit]
+Description=Omarchy desktop session
+Wants=omarchy-bar.service omarchy-browser-prewarm.service
