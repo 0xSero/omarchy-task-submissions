@@ -1,0 +1,7 @@
+{
+  "clipboard.putOnClipboard": "Put on clipboard",
+  "clipboard.received": "Clipboard item received",
+  "clipboard.receivedImage": "Image",
+  "tailscale.received": "Received %1",
+  "tailscale.savedTo": "Saved to %1"
+}

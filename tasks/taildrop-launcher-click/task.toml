@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/bin/omarchy-tailscale-receive"]
+
+[metadata]
+track = "benchmark"
+category = "security-net"
+difficulty = "easy"
+tags = ["tailscale", "taildrop", "notifications", "desktop-entry", "bash"]
+source = "https://github.com/omacom/omarchy/pull/14853"
+difficulty_explanation = "The repair is a few lines in the announcement, and the traps are around it: a case-sensitive match or a list of spellings misses run.dEsKtOp, a match on 'desktop' anywhere drops the click from readme.desktop.txt, sniffing for [Desktop Entry] misses a launcher that opens with a comment or takes the click from a .txt that quotes one, moving the open command to a button keeps it one press away, a notification the real command refuses never shows, and renaming, deleting or not announcing the file breaks delivery."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 150
