@@ -1,0 +1,10 @@
+{
+  "active": "main",
+  "threshold": 80,
+  "auto_switch": false,
+  "accounts": [
+    {"id": "main", "home": "Main", "enabled": true, "usage": 45},
+    {"id": "paused", "home": "Paused", "enabled": false, "usage": 1},
+    {"id": "work", "home": "Work login", "enabled": true, "usage": 20}
+  ]
+}

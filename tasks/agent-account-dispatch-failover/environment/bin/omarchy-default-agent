@@ -1,0 +1,5 @@
+#!/bin/bash
+file="$HOME/.config/omarchy/defaults/agent"
+if [[ -f $file ]]; then
+  head -n 1 "$file"
+fi

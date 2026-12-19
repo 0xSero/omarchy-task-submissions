@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/bin/omarchy-agent-account-dispatch", "/app/bin/omarchy-agent-account-exec", "/app/bin/omarchy-agent-account-threshold", "/app/lib/account_state.py"]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "ultra-hard"
+tags = ["agent-accounts", "path-dispatch", "concurrency", "credentials", "shell"]
+source = "https://github.com/omacom/omarchy/blob/9623d416d69cca1d4c3429ab9a5e3a58e4eb9f17/bin/omarchy-agent-account-exec"
+difficulty_explanation = """This task extends upstream omarchy-agent-account-exec with a dispatcher alias bug. A symlink or another home's PATH can lead a wrapper back to a dispatcher unless installation and launch both check physical paths. Cross-provider dispatch must still let nested commands select their own accounts and respect caller overrides. Threshold shorthand must resolve the default before touching a registry. Concurrent collectors need a shared lock from the initial read through atomic replacement. Failover must respect consent and account eligibility, and atomic Claude credential seating must preserve private permissions and refreshed logins across switches."""
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 90
