@@ -1,0 +1,21 @@
+schema_version = "1.4"
+artifacts = [
+  "/app/bin/omarchy-hyprland-monitor-modeless",
+  "/app/default/hypr/monitor-workspaces.lua",
+]
+
+[metadata]
+track = "benchmark"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["hyprland", "monitors", "dual-gpu", "jq", "lua", "workspaces"]
+source = "https://github.com/omacom/omarchy/pull/21418"
+difficulty_explanation = "The bug spans a jq predicate in a shell helper and a Lua workspace module. A plausible fix that skips every 0x0 connector breaks recovery for a lone dead panel, checking only enabled panels breaks clamshell, and treating a missing mode list as empty drops real panels in Lua."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120
