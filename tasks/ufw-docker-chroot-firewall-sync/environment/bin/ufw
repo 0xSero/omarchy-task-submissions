@@ -1,0 +1,55 @@
+#!/usr/local/bin/python3 -I
+"""Offline subset of the installer CLI. Kernel state is separate from boot config."""
+import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, "/app/lib")
+from ufw_store import add_input_rule
+
+etc = Path(os.environ["ETC_UFW"])
+state = Path(os.environ["SIM_STATE"])
+kernel = Path(os.environ["SIM_KERNEL"]) / "state"
+args = sys.argv[1:]
+
+
+def log(name, event):
+    with (state / name).open("a") as stream:
+        print(event, file=stream)
+
+
+def change_kernel(action):
+    log("kernel.log", action)
+    if action == "enable":
+        kernel.write_text("active\n")
+    elif action == "disable":
+        kernel.write_text("inactive\n")
+    else:
+        # A reload touches the live firewall even if its status stays the same.
+        kernel.write_bytes(kernel.read_bytes())
+
+
+log("ufw.log", " ".join(args))
+if args[:1] == ["--force"]:
+    args = args[1:]
+
+match args:
+    case ["status", *_]:
+        print("Status:", kernel.read_text().strip())
+    case [action] if action in ("enable", "disable", "reload"):
+        change_kernel(action)
+    case ["default", verdict, direction] if direction in ("incoming", "outgoing"):
+        if verdict not in ("deny", "allow"):
+            sys.exit("unsupported default")
+        (etc / direction).write_text(verdict + "\n")
+    case ["allow", service]:
+        port, proto = service.split("/")
+        add_input_rule(etc / "user.rules", proto, int(port))
+    case ["allow", "in", "proto", proto, "from", src, "to", dst, "port", port, *comment]:
+        add_input_rule(etc / "user.rules", proto, int(port), src, dst)
+    case _:
+        sys.exit(f"unsupported ufw arguments {args}")
+
+# During image assembly even a config command can reload an enabled target.
+if args[0] in ("default", "allow") and "ENABLED=yes" in (etc / "ufw.conf").read_text().splitlines():
+    change_kernel("implicit reload")

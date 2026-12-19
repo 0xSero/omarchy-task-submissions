@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/bin/omarchy-firewall-sync", "/app/lib/docker_firewall.py"]
+
+[metadata]
+track = "benchmark"
+category = "security-net"
+difficulty = "hard"
+tags = ["ufw", "docker", "firewall", "chroot", "iptables"]
+source = "https://github.com/omacom/omarchy/blob/9623d416d69cca1d4c3429ab9a5e3a58e4eb9f17/install/config/firewall.sh"
+difficulty_explanation = "Enabling UFW to satisfy the packaged installer touches the live ISO's shared kernel. A PATH shim alone misses the package's internal reset. Replacing after.rules loses user NAT rules, a blanket DOCKER-USER drop breaks replies and bridge traffic, and an early stamp hides a failed upgrade on retry."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
