@@ -1,0 +1,22 @@
+schema_version = "1.4"
+artifacts = [
+  "/app/wireplumber/scripts/audio-follow.lua",
+  "/app/wireplumber/scripts/lib/audio-follow-policy.lua",
+  "/app/wireplumber/wireplumber.conf.d/51-omarchy-audio-follow.conf",
+]
+
+[metadata]
+track = "benchmark"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["wireplumber", "pipewire", "bluetooth", "audio", "lua"]
+source = "original"
+difficulty_explanation = "The policy has interacting faults across device matching, fallback safety, stale WirePlumber metadata, per-output manual picks, hook ordering, and unmute state, so a fix for one symptom still breaks another scenario."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120
