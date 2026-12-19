@@ -1,0 +1,12 @@
+amdgpu-pci-0300
+Adapter: PCI adapter
+fan1:           777 RPM  (reported constant across idle and 90% load)
+pwm1:           0        (automatic firmware mode, pwm1_enable=2)
+edge:           +38.0 C
+
+nct6797-isa-0a20
+Adapter: ISA adapter
+fan2:          2180 RPM  (surges on short CPU spikes)
+pwm2_enable:   0         (full speed fallback after boot and resume)
+SYSTIN:        +31.0 C
+CPUTIN:        +49.0 C

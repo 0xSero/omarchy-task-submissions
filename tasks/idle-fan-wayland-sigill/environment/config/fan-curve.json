@@ -1,0 +1,12 @@
+{
+  "points": [
+    {"temp": 35000, "pwm": 64},
+    {"temp": 48000, "pwm": 88},
+    {"temp": 60000, "pwm": 128},
+    {"temp": 72000, "pwm": 190},
+    {"temp": 82000, "pwm": 255}
+  ],
+  "step_up_time": 400,
+  "step_down_time": 800,
+  "temp_tolerance": 2000
+}

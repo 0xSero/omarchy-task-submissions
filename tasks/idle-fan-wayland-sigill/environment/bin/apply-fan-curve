@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+import json
+import subprocess
+import sys
+
+HWMON_CTL = "/app/bin/hwmon-ctl"
+DEFAULT_CURVE = "/etc/fan-curve.json"
+
+
+def write_attr(attr, value):
+    subprocess.run([HWMON_CTL, "write", "nct6797", attr, str(value)], check=True)
+
+
+def main():
+    curve_path = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_CURVE
+    with open(curve_path, "r", encoding="utf-8") as fh:
+        cfg = json.load(fh)
+    points = cfg["points"]
+    for idx, point in enumerate(points, start=1):
+        write_attr(f"pwm2_auto_point{idx}_temp", point["temp"])
+        write_attr(f"pwm2_auto_point{idx}_pwm", point["pwm"])
+    write_attr("pwm2_step_up_time", cfg["step_up_time"])
+    write_attr("pwm2_step_down_time", cfg["step_down_time"])
+    write_attr("pwm2_temp_tolerance", cfg["temp_tolerance"])
+    write_attr("pwm2_enable", 5)
+
+
+if __name__ == "__main__":
+    main()

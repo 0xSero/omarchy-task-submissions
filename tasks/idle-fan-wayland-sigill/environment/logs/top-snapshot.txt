@@ -1,0 +1,3 @@
+PID   USER   %CPU  COMMAND
+1854  demo   36.4  /usr/lib/chromium/chromium --type=gpu-process --use-gl=angle --use-angle=swiftshader
+2120  demo   24.8  /usr/lib/notes-electron/notes-electron --type=gpu-process --use-gl=angle --use-angle=swiftshader

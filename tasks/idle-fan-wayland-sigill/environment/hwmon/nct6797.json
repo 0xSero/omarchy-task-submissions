@@ -1,0 +1,17 @@
+{
+  "name": "nct6797",
+  "pwm2_enable": 0,
+  "pwm2_step_up_time": 0,
+  "pwm2_step_down_time": 0,
+  "pwm2_temp_tolerance": 0,
+  "pwm2_auto_point1_temp": 25000,
+  "pwm2_auto_point1_pwm": 180,
+  "pwm2_auto_point2_temp": 32000,
+  "pwm2_auto_point2_pwm": 200,
+  "pwm2_auto_point3_temp": 42000,
+  "pwm2_auto_point3_pwm": 225,
+  "pwm2_auto_point4_temp": 52000,
+  "pwm2_auto_point4_pwm": 245,
+  "pwm2_auto_point5_temp": 65000,
+  "pwm2_auto_point5_pwm": 255
+}

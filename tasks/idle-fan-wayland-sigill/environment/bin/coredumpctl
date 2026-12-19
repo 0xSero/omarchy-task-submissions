@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+import sys
+
+DUMPS = [
+    "TIME                          PID  UID  GID SIG     COREFILE EXE",
+    "Fri 2026-12-18 08:11:20 UTC  1842 1000 1000 SIGILL  present  /usr/lib/chromium/chromium",
+    "Fri 2026-12-18 08:11:27 UTC  2109 1000 1000 SIGILL  present  /usr/lib/notes-electron/notes-electron",
+]
+
+INFO = """           PID: 1842 (chromium)
+        Signal: 4 (ILL)
+  Command Line: /usr/lib/chromium/chromium --ozone-platform=wayland --enable-gpu-rasterization
+       Message: ud2 inside libvulkan_radeon.so after DRM format modifier 0x02000001d0d80400 import failure
+                Fallback launched software rendering at 36% CPU.
+
+           PID: 2109 (notes-electron)
+        Signal: 4 (ILL)
+  Command Line: /usr/lib/notes-electron/notes-electron
+       Message: ud2 inside libvulkan_radeon.so after DRM format modifier 0x02000001d0d80400 import failure
+                ELECTRON_OZONE_PLATFORM_HINT=auto selected native Wayland.
+"""
+
+if len(sys.argv) > 1 and sys.argv[1] == "info":
+    print(INFO)
+else:
+    print("\n".join(DUMPS))
