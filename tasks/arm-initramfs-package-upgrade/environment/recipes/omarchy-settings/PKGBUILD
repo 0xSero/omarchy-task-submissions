@@ -1,0 +1,22 @@
+# Reduced offline recipe modeled on Omarchy 4.0 package staging.
+pkgname=omarchy-settings
+pkgver=4.0.0
+pkgrel=1
+arch=('x86_64' 'aarch64')
+depends=('bash' 'curl' 'gum' 'hicolor-icon-theme' 'plymouth')
+backup=(
+  'etc/fastfetch/config.jsonc'
+  'etc/mkinitcpio.conf.d/omarchy_hooks.conf'
+  'etc/mkinitcpio.conf.d/thunderbolt_module.conf'
+  'etc/limine-entry-tool.d/omarchy-defaults.conf'
+  'etc/systemd/logind.conf.d/10-ignore-power-button.conf'
+  'etc/sddm.conf.d/10-theme.conf'
+)
+
+package() {
+  mkdir -p "$pkgdir/etc" "$pkgdir/etc/skel/.config"
+  cp -a "$srcdir/omarchy/etc/." "$pkgdir/etc/"
+  cp -a "$srcdir/omarchy/config/." "$pkgdir/etc/skel/.config/"
+  mkdir -p "$pkgdir/etc/snapper/config-templates"
+  cp "$srcdir/omarchy/default/snapper/root" "$pkgdir/etc/snapper/config-templates/omarchy"
+}

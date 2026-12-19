@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/recipes/omarchy/PKGBUILD", "/app/recipes/omarchy-settings/PKGBUILD"]
+
+[metadata]
+track = "benchmark"
+category = "sysops"
+difficulty = "hard"
+tags = ["aarch64", "pacman", "mkinitcpio", "packaging", "boot"]
+source = "https://github.com/omacom-io/omarchy-pkgs/tree/7e448b90313fea4fb78da9a78607287691d3b241/pkgbuilds"
+difficulty_explanation = "The same release must install on ARM and x86_64. Removing unavailable runtime dependencies alone still ships incompatible initramfs files, while deleting them globally breaks the x86_64 encrypted Btrfs boot configuration. Pacman backup metadata must agree with the staged package, and the target architecture may differ from the build host."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60

@@ -1,0 +1,25 @@
+# Reduced offline recipe modeled on Omarchy 4.0 package metadata.
+pkgname=omarchy
+pkgver=4.0.0
+pkgrel=1
+arch=('x86_64' 'aarch64')
+depends=(
+  'omarchy-keyring'
+  "omarchy-settings=${pkgver}"
+  'limine'
+  'limine-mkinitcpio-hook'
+  'limine-snapper-sync'
+  'snapper'
+  'hyprland'
+  'quickshell'
+  'uwsm'
+  'sddm'
+  'pipewire'
+  'wireplumber'
+)
+
+package() {
+  mkdir -p "$pkgdir/usr/bin" "$pkgdir/usr/share/omarchy"
+  cp -a "$srcdir/omarchy/bin/." "$pkgdir/usr/bin/"
+  cp -a "$srcdir/omarchy/migrations" "$pkgdir/usr/share/omarchy/"
+}
