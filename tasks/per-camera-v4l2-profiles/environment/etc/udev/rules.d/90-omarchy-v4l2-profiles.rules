@@ -1,0 +1,2 @@
+# Apply the studio webcam profile when the camera is plugged in.
+ACTION=="add", SUBSYSTEM=="video4linux", ATTRS{idVendor}=="1a2b", ATTRS{idProduct}=="3c4d", RUN+="/app/bin/omarchy-v4l2-apply $devnode"
