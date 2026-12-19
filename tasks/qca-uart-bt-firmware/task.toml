@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/usr/lib/firmware", "/etc/systemd/system", "/etc/bluetooth", "/etc/wireplumber", "/usr/local/sbin", "/usr/local/lib/systemd", "/opt", "/root", "/home/demo/.config", "/home/demo/.local/state"]
+
+[metadata]
+track = "benchmark"
+category = "sysops"
+difficulty = "hard"
+tags = ["bluetooth", "firmware", "qualcomm", "wcn6855", "airpods", "pipewire", "aarch64"]
+source = "https://github.com/omacom/omarchy-pkgs/issues/6108"
+difficulty_explanation = "Nothing in the configuration is wrong: the UART build of the Bluetooth firmware stalls on 3 Mbps EDR links. The tempting fix, keeping links off 3 Mbps (or all) EDR with btmgmt or hcitool, makes audio play and is where a careful debugger lands first, but it slows Bluetooth down, and an outgoing-only PHY change misses the AirPods' own reconnects. The real fix is a same-ROM build already in linux-firmware-atheros, loaded through the firmware updates directory: the highest-numbered firmware there is for another chip, overwriting the packaged file is undone by updates, and a compressed override loses to the uncompressed packaged file."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
