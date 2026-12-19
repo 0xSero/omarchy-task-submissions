@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/fluxcast/main.py", "/app/fluxcast/server.py", "/etc/ufw/user.rules", "/etc/ufw/user6.rules", "/etc/ufw/ufw.conf", "/etc/default/ufw"]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "hard"
+tags = ["chromecast", "vpn", "routing", "ufw", "firewall", "python", "networking"]
+source = "https://github.com/IlyaP358/fluxcast"
+difficulty_explanation = "Two stacked faults. FluxCast picks its advertised IP from the preferred default route (UDP connect to 8.8.8.8), which is the VPN tunnel, so the TV is told to fetch from an address it cannot reach; once that is fixed, ufw's default-deny drops the TV's connection back to port 8080, and the app still reports CASTING either way. Tempting wrong fixes: skipping tun/point-to-point interfaces or taking the lowest-metric non-VPN route (the fix applied in the real incident) breaks as soon as the laptop is docked on Ethernet, because the right address depends on which interface reaches the TV; and 'ufw allow 8080/tcp' or disabling ufw makes casting work but exposes the stream port beyond the home LAN."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120
