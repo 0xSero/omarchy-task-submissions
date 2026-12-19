@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/repair.py"]
+
+[metadata]
+track = "rl"
+category = "composed"
+difficulty = "hard"
+tags = ["powerprofiles", "thermal", "recovery"]
+source = "https://github.com/omacom/omarchy/blob/f4378f0de5b44d331ee943746a97872b718a6c18/bin/omarchy-powerprofiles-set"
+difficulty_explanation = "A temporary cap can overwrite a saved preference. A partially failed transition leaves the machine in neither profile, even across a restart."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
