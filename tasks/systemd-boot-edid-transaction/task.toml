@@ -1,0 +1,21 @@
+schema_version = "1.4"
+artifacts = [
+  "/app/lib/transaction_common.sh",
+  "/app/bin/drmcru-boot-apply",
+]
+
+[metadata]
+track = "benchmark"
+category = "sysops"
+difficulty = "hard"
+tags = ["systemd-boot", "edid", "initramfs", "rollback", "shell", "sysops"]
+source = "https://github.com/luoshuu/drmcru/pull/19"
+difficulty_explanation = "Multiple boot-safety invariants interact across bootloader detection, DRM connector prefix collisions, cmdline drop-in ownership, snapshot-backed initramfs verification, lock ownership, and post-rebuild rollback. Restoring files without rebuilding after a failed omarchy-boot-rebuild leaves the boot store broken, and comparing initramfs against mutable installed firmware misses mid-rebuild hook tampering."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 90
