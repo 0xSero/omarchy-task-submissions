@@ -1,0 +1,14 @@
+{
+  "title": "Real Battery",
+  "state.onBattery": "On battery",
+  "state.charging": "Charging",
+  "state.full": "Fully charged",
+  "label.real": "Calibrated",
+  "label.eta": "Remaining",
+  "label.draw": "Power / Voltage",
+  "label.bms": "Raw BMS",
+  "label.calibratedNote": "Curve calibrated to %1 Wh actual pack capacity",
+  "tooltip.discharging": "Real: %1% (%2 Wh) · %3 left · %4 W (%5 V)",
+  "tooltip.charging": "Charging: ~%1% (%2 W · %3 V) · BMS %4%",
+  "tooltip.full": "Fully charged · %1 Wh usable (%2 V)"
+}

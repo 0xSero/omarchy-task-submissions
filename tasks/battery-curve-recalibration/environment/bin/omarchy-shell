@@ -1,0 +1,43 @@
+#!/bin/bash
+# Offline stand-in for the Omarchy shell IPC client. Calls that reach the shell
+# are appended to /var/log/omarchy-shell.log.
+
+QUIET=0
+if [[ ${1:-} == "-q" ]]; then
+  QUIET=1
+  shift
+fi
+
+fail() {
+  (( QUIET )) && exit 0
+  echo "$1" >&2
+  exit 1
+}
+
+if (( $# == 0 )) || [[ $1 == "-h" || $1 == "--help" ]]; then
+  cat <<USAGE
+Usage: omarchy-shell [-q] <target> <method> [args...]
+
+Forwards an IPC call to the running Omarchy shell.
+
+Options:
+  -q  Quiet best-effort mode. Suppress output and return success even when
+      the shell, target, method, or arguments are unavailable.
+
+Examples:
+  omarchy-shell shell ping
+  omarchy-shell shell listPlugins
+  omarchy-shell shell reloadPlugins
+USAGE
+  exit 0
+fi
+
+(( $# >= 2 )) || fail "Usage: omarchy-shell <target> <method> [args...]"
+
+case "$1 $2" in
+  "shell ping" | "shell listPlugins" | "shell reloadPlugins")
+    echo "$*" >> /var/log/omarchy-shell.log
+    (( QUIET )) || echo ok
+    ;;
+  *) fail "No such target or method: $1 $2" ;;
+esac
