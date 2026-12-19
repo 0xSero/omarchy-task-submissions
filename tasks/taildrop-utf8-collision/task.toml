@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/bin/omarchy-tailscale-receive"]
+
+[metadata]
+track = "benchmark"
+category = "sysops"
+difficulty = "hard"
+tags = ["taildrop", "tailscale", "filesystem", "utf8", "unicode", "notifications"]
+source = "https://github.com/omacom/omarchy/pull/23665"
+difficulty_explanation = "Appending a numeric suffix without budgeting for NAME_MAX bytes exceeds 255 bytes near the limit; byte-truncating the stem splits UTF-8 characters, while stripping the extension, overwriting an existing file, or failing silently breaks the delivery contract. The fix must budget suffix bytes, shorten on a UTF-8 boundary, preserve the extension and atomic no-overwrite claim, and report link failures."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
