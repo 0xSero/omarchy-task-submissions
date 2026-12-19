@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/tui.c", "/app/foot.ini"]
+
+[metadata]
+track = "rl"
+category = "plugins-apps"
+difficulty = "hard"
+tags = ["wayland", "foot", "tui", "clipboard", "c"]
+source = "original"
+difficulty_explanation = "Four interacting layers break image pasting in Foot. In foot.ini, Mod4+v has no binding. In tui.c, the reader drops Ctrl+V and the custom sequence, and the clipboard helper stubs out extraction. Pasted paths with spaces or file URIs go straight to slash dispatch, while a static allowlist rejects new vision models and accepts hardcoded names."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120

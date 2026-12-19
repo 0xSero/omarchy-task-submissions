@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+import os
+import sys
+from pathlib import Path
+
+
+def parse_xclip_args(args):
+    sel = None
+    mime = None
+    is_out = False
+    i = 0
+    while i < len(args):
+        arg = args[i]
+        if arg == "--":
+            break
+        if arg in ("-o", "-out"):
+            is_out = True
+            i += 1
+            continue
+        if arg == "-selection":
+            if i + 1 >= len(args):
+                return None, None, False, False
+            sel = args[i + 1]
+            i += 2
+            continue
+        if arg.startswith("-selection="):
+            sel = arg.split("=", 1)[1]
+            i += 1
+            continue
+        if arg == "-t":
+            if i + 1 >= len(args):
+                return None, None, False, False
+            mime = args[i + 1]
+            i += 2
+            continue
+        if arg.startswith("-t") and len(arg) > 2:
+            mime = arg[3:] if arg.startswith("-t=") else arg[2:]
+            i += 1
+            continue
+        i += 1
+    return sel, mime, is_out, True
+
+
+def main():
+    if not os.environ.get("DISPLAY"):
+        sys.stderr.write("Error: Can't open display\n")
+        return 1
+    clip_dir = os.environ.get("CLIPBOARD_DIR", "")
+    if not clip_dir:
+        sys.stderr.write("CLIPBOARD_DIR is not set\n")
+        return 1
+    root = Path(clip_dir)
+    if (root / "x11_unavailable").exists():
+        sys.stderr.write("Error: X11 clipboard unavailable\n")
+        return 1
+    args = sys.argv[1:]
+    sel, mime, is_out, ok = parse_xclip_args(args)
+    if not ok or not is_out or sel != "clipboard":
+        return 1
+    if mime is None:
+        mime = "text/plain"
+    tp = root / "xclip_types"
+    if not tp.exists():
+        tp = root / "types"
+    if mime == "TARGETS":
+        if not tp.exists():
+            return 1
+        sys.stdout.write(tp.read_text(encoding="utf-8"))
+        return 0
+    if mime == "image/png":
+        if tp.exists() and "image/png" not in tp.read_text(encoding="utf-8").split():
+            return 1
+        img = root / "xclip_image.png"
+        if not img.exists():
+            img = root / "image.png"
+        if not img.exists():
+            return 1
+        sys.stdout.buffer.write(img.read_bytes())
+        return 0
+    if mime.startswith("text/") or mime == "UTF8_STRING":
+        txt = root / "text.txt"
+        if not txt.exists():
+            return 1
+        sys.stdout.buffer.write(txt.read_bytes())
+        return 0
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

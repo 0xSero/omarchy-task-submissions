@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+import os
+import sys
+from pathlib import Path
+
+
+def parse_mime(args):
+    mime = None
+    is_list = False
+    i = 0
+    while i < len(args):
+        arg = args[i]
+        if arg == "--":
+            break
+        if arg in ("--list-types", "-l"):
+            is_list = True
+            i += 1
+            continue
+        if arg in ("--type", "-t"):
+            if i + 1 >= len(args):
+                return None, False, False
+            mime = args[i + 1]
+            i += 2
+            continue
+        if arg.startswith("--type="):
+            mime = arg.split("=", 1)[1]
+            i += 1
+            continue
+        if arg.startswith("-t") and len(arg) > 2:
+            mime = arg[3:] if arg.startswith("-t=") else arg[2:]
+            i += 1
+            continue
+        i += 1
+    return mime, is_list, True
+
+
+def main():
+    if not os.environ.get("WAYLAND_DISPLAY"):
+        sys.stderr.write("WAYLAND_DISPLAY is not set\n")
+        return 1
+    clip_dir = os.environ.get("CLIPBOARD_DIR", "")
+    if not clip_dir:
+        sys.stderr.write("CLIPBOARD_DIR is not set\n")
+        return 1
+    root = Path(clip_dir)
+    if (root / "wayland_unavailable").exists():
+        sys.stderr.write("Failed to connect to Wayland display\n")
+        return 1
+    args = sys.argv[1:]
+    types_path = root / "wl_types"
+    if not types_path.exists():
+        types_path = root / "types"
+    mime, is_list, ok = parse_mime(args)
+    if not ok:
+        return 1
+    if is_list:
+        if not types_path.exists():
+            return 1
+        sys.stdout.write(types_path.read_text(encoding="utf-8"))
+        return 0
+    if mime is not None:
+        if mime == "image/png":
+            if types_path.exists() and "image/png" not in types_path.read_text(encoding="utf-8").split():
+                return 1
+            img = root / "wl_image.png"
+            if not img.exists():
+                img = root / "image.png"
+            if not img.exists():
+                return 1
+            sys.stdout.buffer.write(img.read_bytes())
+            return 0
+        if mime.startswith("text/"):
+            txt = root / "text.txt"
+            if not txt.exists():
+                return 1
+            sys.stdout.buffer.write(txt.read_bytes())
+            return 0
+        return 1
+    txt = root / "text.txt"
+    if txt.exists():
+        sys.stdout.buffer.write(txt.read_bytes())
+        return 0
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
