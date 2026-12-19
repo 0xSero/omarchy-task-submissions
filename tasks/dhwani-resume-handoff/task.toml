@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/service.js"]
+
+[metadata]
+track = "benchmark"
+category = "plugins-apps"
+difficulty = "hard"
+tags = ["quickshell","mpris","dhwani"]
+source = "https://github.com/arorashu/dhwani-omarchy/pull/2"
+difficulty_explanation = "Search metadata, queue positions and asynchronous player events disagree during a handoff. Blind retries can seek an outgoing episode or overwrite the new target with a stale playhead."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
