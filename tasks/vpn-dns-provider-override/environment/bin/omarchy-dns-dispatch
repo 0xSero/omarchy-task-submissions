@@ -1,0 +1,3 @@
+#!/bin/bash
+# Broken placeholder dispatcher: does nothing.
+exit 0

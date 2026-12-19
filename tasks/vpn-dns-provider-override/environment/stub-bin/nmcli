@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Stateful offline nmcli stand-in backed by /var/lib/omarchy-dns-test/state.json."""
+
+import json
+import os
+import sys
+from pathlib import Path
+
+STATE_FILE = Path(os.environ.get("DNS_TEST_STATE", "/var/lib/omarchy-dns-test/state.json"))
+CALLS_LOG = Path(os.environ.get("DNS_TEST_LOG", "/var/lib/omarchy-dns-test/calls.log"))
+
+
+def log(msg: str) -> None:
+    if CALLS_LOG.parent.exists():
+        with open(CALLS_LOG, "a") as f:
+            f.write(msg + "\n")
+
+
+def load_state() -> dict:
+    if STATE_FILE.is_file():
+        return json.loads(STATE_FILE.read_text())
+    return {"connections": {}, "devices": [], "fail_modify": []}
+
+
+def save_state(state: dict) -> None:
+    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    STATE_FILE.write_text(json.dumps(state, indent=2) + "\n")
+
+
+def main() -> int:
+    args = sys.argv[1:]
+    state = load_state()
+    conns = state.get("connections", {})
+
+    # Strip leading flags: -t, --escape no, -f ..., -g ...
+    terse = False
+    fields_arg = None
+    get_arg = None
+    i = 0
+    while i < len(args) and args[i].startswith("-"):
+        flag = args[i]
+        if flag == "-t":
+            terse = True
+            i += 1
+        elif flag == "--escape" and i + 1 < len(args):
+            i += 2
+        elif flag == "-f" and i + 1 < len(args):
+            fields_arg = args[i + 1]
+            i += 2
+        elif flag == "-g" and i + 1 < len(args):
+            get_arg = args[i + 1]
+            i += 2
+        else:
+            i += 1
+
+    rest = args[i:]
+    if not rest:
+        return 0
+
+    if rest[:2] == ["connection", "show"]:
+        if len(rest) == 2:
+            # List all connections: UUID:TYPE
+            for uuid, c in conns.items():
+                if fields_arg == "UUID,TYPE" or terse:
+                    print(f"{uuid}:{c['connection.type']}")
+                else:
+                    print(f"{uuid}  {c['connection.type']}")
+            return 0
+        uuid = rest[2]
+        if uuid not in conns:
+            sys.stderr.write(f"Error: {uuid} - no such connection profile.\n")
+            return 10
+        c = conns[uuid]
+        if get_arg:
+            keys = get_arg.split(",")
+            for k in keys:
+                if k == "GENERAL.DBUS-PATH":
+                    val = c.get("GENERAL.DBUS-PATH", "")
+                    if val:
+                        print(val)
+                else:
+                    print(c.get(k, ""))
+            return 0
+        return 0
+
+    if rest[:2] == ["connection", "modify"] and len(rest) >= 3:
+        uuid = rest[2]
+        pairs = rest[3:]
+        log(f"nmcli modify {uuid} {' '.join(pairs)}")
+        if uuid not in conns:
+            sys.stderr.write(f"Error: unknown connection '{uuid}'.\n")
+            return 10
+        if uuid in state.get("fail_modify", []):
+            sys.stderr.write(f"Error: simulated modify failure for '{uuid}'.\n")
+            return 1
+        c = conns[uuid]
+        updates = {}
+        j = 0
+        while j + 1 < len(pairs):
+            updates[pairs[j]] = pairs[j + 1]
+            j += 2
+        # Reject setting dns on disabled/ignore/link-local families just like real NM
+        if "ipv4.dns" in updates and updates["ipv4.dns"] and c.get("ipv4.method") in ("disabled", "link-local"):
+            sys.stderr.write("Error: ipv4.dns cannot be set when ipv4.method is disabled/link-local.\n")
+            return 1
+        if "ipv6.dns" in updates and updates["ipv6.dns"] and c.get("ipv6.method") in ("disabled", "ignore", "link-local"):
+            sys.stderr.write("Error: ipv6.dns cannot be set when ipv6.method is disabled/ignore/link-local.\n")
+            return 1
+        for k, v in updates.items():
+            if k in ("ipv4.dns", "ipv6.dns"):
+                c[k] = ",".join(v.split()) if v.strip() else ""
+            else:
+                c[k] = v
+        save_state(state)
+        return 0
+
+    if rest[:2] == ["device", "status"]:
+        for dev in state.get("devices", []):
+            print(f"{dev['device']}:{dev['type']}:{dev['state']}")
+        return 0
+
+    if rest[:2] == ["device", "reapply"] and len(rest) >= 3:
+        log(f"nmcli reapply {rest[2]}")
+        return 0
+
+    if rest[:2] == ["general", "reload"]:
+        log(f"nmcli {' '.join(rest)}")
+        return 0
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
