@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+import os
+import stat
+import sys
+
+log_path = os.environ.get("WG_MOCK_LOG")
+if not log_path:
+    sys.stderr.write("WG_MOCK_LOG is required\n")
+    sys.exit(2)
+fd = os.open(log_path, os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+try:
+    if not stat.S_ISREG(os.fstat(fd).st_mode):
+        sys.exit(2)
+    with os.fdopen(fd, "a", encoding="utf-8") as fh:
+        fd = -1
+        fh.write("wg-quick " + " ".join(sys.argv[1:]) + "\n")
+finally:
+    if fd >= 0:
+        os.close(fd)
+if len(sys.argv) >= 3 and sys.argv[1] == "strip":
+    rfd = os.open(sys.argv[2], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        if not stat.S_ISREG(os.fstat(rfd).st_mode):
+            sys.exit(2)
+        chunks = []
+        total = 0
+        while True:
+            b = os.read(rfd, 65536)
+            if not b:
+                break
+            total += len(b)
+            if total > 65536:
+                sys.exit(2)
+            chunks.append(b)
+    finally:
+        os.close(rfd)
+    text = b"".join(chunks).decode("utf-8", errors="replace")
+    drop = ("address", "dns", "mtu", "table", "preup", "postup", "predown", "postdown", "saveconfig")
+    for line in text.splitlines(True):
+        key = line.split("=", 1)[0].strip().lower()
+        if key not in drop:
+            sys.stdout.write(line)
