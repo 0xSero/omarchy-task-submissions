@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/Panel.qml", "/app/Model.js", "/app/shell.json"]
+
+[metadata]
+track = "benchmark"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["bluetooth", "bluez", "pipewire", "qml", "async-state", "audio"]
+source = "https://github.com/omacom/omarchy/pull/7385"
+difficulty_explanation = "Discovery writes are asynchronous and can confirm after playback starts or a user stops scanning. Fixing only the initial open or suppressing all scans misses the normal discovery flow, late confirmations, and a session-scoped user override."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60

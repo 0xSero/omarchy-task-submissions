@@ -1,0 +1,12 @@
+module qs.Ui
+Panel 1.0 Panel.qml
+ShellIpc 1.0 ShellIpc.qml
+BarIconButton 1.0 BarIconButton.qml
+KeyboardPanel 1.0 KeyboardPanel.qml
+PanelKeyCatcher 1.0 PanelKeyCatcher.qml
+ToggleSwitch 1.0 ToggleSwitch.qml
+PanelToolTip 1.0 PanelToolTip.qml
+PanelSeparator 1.0 PanelSeparator.qml
+PanelSectionHeader 1.0 PanelSectionHeader.qml
+CursorSurface 1.0 CursorSurface.qml
+PanelActionButton 1.0 PanelActionButton.qml
