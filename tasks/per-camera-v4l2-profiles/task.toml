@@ -1,0 +1,21 @@
+schema_version = "1.4"
+artifacts = [
+  "/app/bin/omarchy-v4l2-apply",
+  "/app/etc/udev/rules.d/90-omarchy-v4l2-profiles.rules",
+]
+
+[metadata]
+track = "rl"
+category = "sysops"
+difficulty = "hard"
+tags = ["udev", "v4l2", "webcam", "hardware", "bash", "state"]
+source = "original"
+difficulty_explanation = "Four coupled faults: the udev rule misses change events and metadata index 1 while hardcoding one model; the helper runs manual controls before the auto gates UVC rejects; set -e aborts after one rejected control so power_line_frequency never lands; and serial interpolation is unsanitized with no VID/PID validation. Fixing only the rule, only file order, or only serial handling still fails replug, fleet, or traversal cases."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120

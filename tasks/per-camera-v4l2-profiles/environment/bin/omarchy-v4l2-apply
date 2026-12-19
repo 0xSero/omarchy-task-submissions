@@ -1,0 +1,35 @@
+#!/bin/sh
+# Apply a per-camera V4L2 control profile.
+set -eu
+
+PROFILE_DIR="${OMARCHY_V4L2_PROFILE_DIR:-/etc/omarchy/v4l2-profiles}"
+V4L2_CTL="${OMARCHY_V4L2_CTL:-/usr/bin/v4l2-ctl}"
+LOGGER="${OMARCHY_V4L2_LOGGER:-/usr/bin/logger}"
+dev="${1:-}"
+vid="${ID_VENDOR_ID:-}"
+pid="${ID_MODEL_ID:-}"
+serial="${ID_SERIAL_SHORT:-}"
+
+warn() {
+  "$LOGGER" -t omarchy-v4l2-apply -p user.warning -- "$*" 2>/dev/null || true
+  echo "omarchy-v4l2-apply: $*" >&2
+}
+
+profile=""
+if [ -n "$serial" ] && [ -f "$PROFILE_DIR/$vid-$pid-$serial.conf" ]; then
+  profile="$PROFILE_DIR/$vid-$pid-$serial.conf"
+elif [ -f "$PROFILE_DIR/$vid-$pid.conf" ]; then
+  profile="$PROFILE_DIR/$vid-$pid.conf"
+fi
+[ -n "$profile" ] || exit 0
+
+while IFS= read -r line || [ -n "$line" ]; do
+  line="${line%%#*}"
+  line="$(printf '%s' "$line" | tr -d ' \t\r')"
+  [ -n "$line" ] || continue
+  case "$line" in
+    [a-z]*=?*) ;;
+    *) continue ;;
+  esac
+  "$V4L2_CTL" -d "$dev" -c "$line"
+done < "$profile"
