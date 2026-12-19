@@ -1,0 +1,5 @@
+{
+  "notify": ["20-cache", "#!/bin/bash\necho \"notify:v1\"\n"],
+  "cache": ["10-notify", "#!/bin/bash\necho \"cache:v2\"\n"],
+  "telemetry": ["30-telemetry", "#!/bin/bash\necho \"telemetry:v2\"\n"]
+}

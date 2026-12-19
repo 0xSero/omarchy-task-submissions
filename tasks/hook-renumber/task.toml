@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/bin/omarchy-hook-upgrade", "/app/lib/planner.py", "/app/lib/apply.py"]
+
+[metadata]
+track = "rl"
+category = "sysops"
+difficulty = "medium"
+tags = ["hooks", "migration", "filesystem", "bash"]
+source = "https://github.com/omacom/omarchy/blob/f4378f0de5b44d331ee943746a97872b718a6c18/bin/omarchy-hook"
+difficulty_explanation = "A filename is also a priority. Applying moves in sequence destroys cyclic swaps, comparing bytes alone loses local edits or opt-outs, and partial failures leave a live post-update.d tree inconsistent."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
