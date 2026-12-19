@@ -1,0 +1,21 @@
+schema_version = "1.4"
+artifacts = [
+  "/app/bin/omarchy-remote-unlock",
+  "/app/bin/omarchy-remote-unlock-heal",
+]
+
+[metadata]
+track = "benchmark"
+category = "security-net"
+difficulty = "hard"
+tags = ["pam", "lock-screen", "bind-mounts", "concurrency", "shell"]
+source = "original"
+difficulty_explanation = "Unmounting in a loop clears stacked permissive binds but also removes another tool's bind, and checking only the marker text accepts a foreign copy. A lock shared with the heal protects a live run, but a key press that inherits it outlives a killed run and blocks the recovery. A trap alone doesn't help while the shell waits for a hung key press. Cleanup failures must also override a successful unlock."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120

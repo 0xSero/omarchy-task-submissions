@@ -1,0 +1,110 @@
+#!/usr/local/bin/python3 -I
+"""Offline stand-ins for mount, umount, mountpoint, the session lock and the key tapper.
+
+A bind is a hard link to its source, so the target is the same file as the source,
+as with a real bind. The covered files are kept in /var/lib/lock-sim/stack.
+Files in /var/lib/lock-sim/ctl change the behavior:
+  busy        umount fails while it exists
+  unreadable  mountpoint can't tell while it exists
+  lock        "locked", "unlocked" or "unknown"
+  keytap      "fail", "ignored" when the lock screen misses the keys, or
+              "wait" to block until ctl/go exists
+"""
+import fcntl
+import os
+import shutil
+import sys
+import time
+from pathlib import Path
+
+SIM = Path("/var/lib/lock-sim")
+CTL = SIM / "ctl"
+STACK = SIM / "stack"
+PAM = Path("/etc/pam.d/omarchy-lock-password")
+TEMPLATE = Path("/run/omarchy-remote-unlock.pam")
+
+
+def layers():
+    return sorted(STACK.iterdir(), key=lambda p: int(p.name))
+
+
+def mode(name):
+    path = CTL / name
+    return path.read_text().strip() if path.exists() else ""
+
+
+def fail(message, status=1):
+    print(f"{Path(sys.argv[0]).name}: {message}", file=sys.stderr)
+    sys.exit(status)
+
+
+def check_target(path):
+    if Path(os.path.abspath(path)) != PAM:
+        fail(f"this stand-in only knows {PAM}")
+
+
+def main(name, args):
+    if name == "lock-demo":
+        if args != ["reset"]:
+            fail("usage: lock-demo reset")
+        shutil.rmtree(SIM, ignore_errors=True)
+        CTL.mkdir(parents=True)
+        STACK.mkdir()
+        for path in (PAM, TEMPLATE):
+            path.unlink(missing_ok=True)
+        PAM.write_text("auth required pam_unix.so\naccount required pam_unix.so\n")
+        (CTL / "lock").write_text("locked\n")
+        (SIM / "keys.log").touch()
+    elif name == "omarchy-hyprland-session-locked":
+        sys.exit({"locked": 0, "unlocked": 1}.get(mode("lock"), 2))
+    elif name == "omarchy-keytap":
+        with (SIM / "keys.log").open("a") as log:
+            log.write(" ".join(args) + "\n")
+        while mode("keytap") == "wait" and not (CTL / "go").exists():
+            time.sleep(0.02)
+        if mode("keytap") == "fail":
+            fail("no input device")
+        if mode("keytap") != "ignored" and "pam_permit.so" in PAM.read_text():
+            (CTL / "lock").write_text("unlocked\n")
+    else:
+        with (SIM / ".guard").open("w") as guard:
+            fcntl.flock(guard, fcntl.LOCK_EX)
+            mounts(name, args)
+
+
+def mounts(name, args):
+    if name == "mountpoint":
+        quiet = [a for a in args if a not in ("-q", "--quiet")]
+        if len(quiet) != 1:
+            fail("usage: mountpoint [-q] PATH")
+        if (CTL / "unreadable").exists():
+            fail("cannot read the mount table")
+        if Path(os.path.abspath(quiet[0])) == PAM and layers():
+            sys.exit(0)
+        sys.exit(32)
+    if name == "mount":
+        if len(args) != 3 or args[0] not in ("--bind", "-B"):
+            fail("usage: mount --bind SOURCE TARGET")
+        check_target(args[2])
+        if not os.path.isfile(args[1]) or not PAM.exists():
+            fail("no such file", 32)
+        # Link the source first: it can be the target itself.
+        new = SIM / "new"
+        new.unlink(missing_ok=True)
+        os.link(args[1], new)
+        shutil.move(PAM, STACK / str(len(layers())))
+        os.link(new, PAM)
+        new.unlink()
+    if name == "umount":
+        if len(args) != 1 or args[0].startswith("-"):
+            fail("usage: umount TARGET")
+        check_target(args[0])
+        if not layers():
+            fail(f"{PAM}: not mounted.", 32)
+        if (CTL / "busy").exists():
+            fail(f"{PAM}: target is busy.", 32)
+        PAM.unlink()
+        shutil.move(layers()[-1], PAM)
+
+
+main(Path(sys.argv[0]).name, sys.argv[1:])

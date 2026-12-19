@@ -1,0 +1,22 @@
+#!/bin/sh
+# Unlock the session without a keyboard: let any password through for one key press.
+f=/etc/pam.d/omarchy-lock-password
+p=/run/omarchy-remote-unlock.pam
+omarchy-remote-unlock-heal || { echo "could not clear a stale mount on $f" >&2; exit 1; }
+omarchy-hyprland-session-locked
+case $? in
+  0) ;;
+  1) echo "not locked"; exit 0 ;;
+  *) echo "lock state unknown; not typing anything" >&2; exit 1 ;;
+esac
+[ -f "$f" ] || { echo "no $f" >&2; exit 1; }
+printf 'auth sufficient pam_permit.so\naccount sufficient pam_permit.so\n# omarchy-remote-unlock\n' >"$p"
+trap 'umount "$f"; rm -f "$p"' EXIT
+trap 'exit 1' INT TERM HUP
+mount --bind "$p" "$f" || exit 1
+omarchy-keytap 30 28 || { echo "omarchy-keytap failed" >&2; exit 1; } # a, Enter
+omarchy-hyprland-session-locked
+case $? in
+  1) echo "unlocked" ;;
+  *) echo "still locked" >&2; exit 1 ;;
+esac
