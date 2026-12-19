@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/bin/cpu-limit"]
+
+[metadata]
+track = "rl"
+category = "sysops"
+difficulty = "hard"
+tags = ["cpufreq", "msr", "prochot", "thermal", "diagnosis"]
+source = "original"
+difficulty_explanation = "Every ordinary signal (governor, power profile, RAPL limit, HWP request, throttle counters) looks healthy or misleading. A fix that clears the MSR bit unconditionally passes the simple case but damages a genuinely overheated machine, and trusting the throttle counters alone mislabels a stale count as thermal."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60

@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""Read a CPU diagnostic snapshot and report or repair the active limiter.
+
+Usage: cpu-limit diagnose [DIR] | cpu-limit fix [DIR]
+DIR defaults to $SNAPSHOT.
+"""
+import os
+import sys
+
+
+def read(snapshot, relative):
+    try:
+        with open(os.path.join(snapshot, relative), encoding="utf-8") as fh:
+            return fh.read().strip()
+    except OSError:
+        return None
+
+
+def diagnose(snapshot):
+    # TODO: decide between ok / thermal / prochot / power from the snapshot.
+    return "ok"
+
+
+def main():
+    mode = sys.argv[1] if len(sys.argv) > 1 else "diagnose"
+    snapshot = sys.argv[2] if len(sys.argv) > 2 else os.environ.get("SNAPSHOT", ".")
+    verdict = diagnose(snapshot)
+    if mode == "fix" and verdict == "prochot":
+        # TODO: this is the wrong file to touch.
+        path = os.path.join(snapshot, "cpufreq/scaling_governor")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write("performance\n")
+    print(verdict)
+
+
+if __name__ == "__main__":
+    main()
