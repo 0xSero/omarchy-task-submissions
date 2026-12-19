@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/preflight.py","/app/transaction.py"]
+
+[metadata]
+track = "benchmark"
+category = "sysops"
+difficulty = "hard"
+tags = ["pacman", "nvidia", "migration", "dual-kernel"]
+source = "https://github.com/omacom/omarchy/issues/22401"
+difficulty_explanation = "The queue can stop before catch-up. Checking a compatible package is insufficient if the transaction resolves its bare name back to the stale mirror."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
