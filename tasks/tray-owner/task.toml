@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/tray.py"]
+
+[metadata]
+track = "rl"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["quickshell", "dbus", "autostart", "statusnotifier", "race"]
+source = "original"
+difficulty_explanation = "Two login triggers race asynchronous startup. A surviving client can lose its icon when Quickshell replaces the watcher, and delayed callbacks can undo a newer registration."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
