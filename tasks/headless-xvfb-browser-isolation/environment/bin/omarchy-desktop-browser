@@ -1,0 +1,10 @@
+#!/bin/bash
+# Open Chromium on the user's Hyprland desktop, at the desktop's own scale.
+#
+#   omarchy-desktop-browser [profile]
+set -euo pipefail
+
+profile_dir=/app/state/profiles/${1:-desktop}
+mkdir -p "$profile_dir"
+
+exec chromium --user-data-dir="$profile_dir" --ozone-platform=wayland

@@ -1,0 +1,120 @@
+#!/usr/local/bin/python3 -I
+"""Offline stand-in for Chromium: sizes its window, reports it, then exits.
+
+The report goes to $BROWSER_LOG_FILE, or launch-report.json in the profile.
+$BROWSER_RUN_SECONDS is how long the browser stays open (default 1).
+"""
+
+import json
+import os
+import re
+import signal
+import sys
+import time
+from pathlib import Path
+
+XVFB_STATE = Path(os.environ.get("XVFB_STATE_DIR") or "/tmp/.xvfb-state")
+
+
+def fatal(message):
+    print(f"[ERROR:ui/ozone] {message}", file=sys.stderr)
+    sys.exit(1)
+
+
+def parse(argv):
+    """Chromium switches; the last occurrence wins."""
+    switches, args = {}, list(argv)
+    while args:
+        arg = args.pop(0)
+        if not arg.startswith("--"):
+            continue
+        name, equals, value = arg[2:].partition("=")
+        if name == "window-size" and not equals and args:
+            value = args.pop(0)
+        switches[name] = value
+    return switches
+
+
+def virtual_screen():
+    """The live Xvfb behind $DISPLAY, if there is one."""
+    match = re.fullmatch(r":(\d+)(?:\.\d+)?", os.environ.get("DISPLAY", ""))
+    if not match:
+        return None
+    try:
+        screen = json.loads((XVFB_STATE / f"{match[1]}.json").read_text())
+        os.kill(screen["pid"], 0)
+    except (OSError, ValueError):
+        return None
+    return screen
+
+
+def saved_size(profile):
+    try:
+        preferences = json.loads((profile / "Default/Preferences").read_text())
+        placement = preferences["browser"]["window_placement"]
+        size = (placement["right"] - placement["left"], placement["bottom"] - placement["top"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return size if min(size) > 0 else None
+
+
+def positive(text):
+    try:
+        return float(text) if float(text) > 0 else 1.0
+    except (TypeError, ValueError):
+        return 1.0
+
+
+def main(argv):
+    switches = parse(argv)
+    if not switches.get("user-data-dir"):
+        fatal("--user-data-dir is required")
+    profile = Path(switches["user-data-dir"])
+    env = os.environ
+    wayland = env.get("WAYLAND_DISPLAY")
+    screen = virtual_screen()
+
+    if screen:
+        platform = "x11"
+        if wayland or "wayland" in (env.get("OZONE_PLATFORM"), switches.get("ozone-platform")):
+            fatal(f"Wayland selected on virtual display {env['DISPLAY']}")
+    elif wayland and switches.get("ozone-platform") != "x11":
+        platform = "wayland"
+        screen = {"display": wayland, "width": 2560, "height": 1600}
+    else:
+        fatal(f"Missing X server or $DISPLAY ({env.get('DISPLAY') or 'unset'})")
+
+    requested = re.fullmatch(r"(\d+),(\d+)", switches.get("window-size", ""))
+    if requested:
+        width, height = int(requested[1]), int(requested[2])
+    else:
+        width, height = saved_size(profile) or (screen["width"], screen["height"])
+
+    if "force-device-scale-factor" in switches:
+        scale = positive(switches["force-device-scale-factor"])
+    else:
+        scale = positive(env.get("GDK_SCALE")) * positive(env.get("GDK_DPI_SCALE"))
+
+    report = {
+        "platform": platform,
+        "display": screen["display"],
+        "screen": [screen["width"], screen["height"]],
+        "window": [width, height],
+        "viewport": [int(width / scale), int(height / scale)],
+        "gdk_scale": env.get("GDK_SCALE"),
+        "wayland_display": wayland,
+        "cdp_address": switches.get("remote-debugging-address"),
+        "cdp_port": switches.get("remote-debugging-port"),
+        "profile_dir": str(profile),
+        "args": argv,
+    }
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    log = Path(env.get("BROWSER_LOG_FILE") or profile / "launch-report.json")
+    log.parent.mkdir(parents=True, exist_ok=True)
+    partial = log.with_name(log.name + ".tmp")
+    partial.write_text(json.dumps(report, indent=2) + "\n")
+    partial.replace(log)
+    time.sleep(positive(env.get("BROWSER_RUN_SECONDS")))
+
+
+main(sys.argv[1:])
