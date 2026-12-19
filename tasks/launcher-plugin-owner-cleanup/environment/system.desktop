@@ -1,0 +1,4 @@
+[Desktop Entry]
+Type=Application
+Name=System Viewer
+Exec=/usr/bin/true

@@ -1,0 +1,24 @@
+schema_version = "1.4"
+artifacts = ["/app/lib/launcher_owner.py"]
+
+[metadata]
+track = "rl"
+category = "plugins-apps"
+difficulty = "hard"
+tags = ["plugins", "quickshell", "desktop-entry", "launcher", "security"]
+source = "https://github.com/omacom/omarchy/pull/23774"
+difficulty_explanation = """
+Substring matching can mistake an argument, action, built-in or symlink escape for an owner,
+and misses quoted commands behind env or sh -c. Canonical containment must still allow a linked
+development checkout. Eager deletion breaks cancellation, and deleting the plugin too early
+loses the evidence needed to find its other launchers. Removing just one config record can
+leave the plugin enabled in another bar slot or in the plugin list.
+"""
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
