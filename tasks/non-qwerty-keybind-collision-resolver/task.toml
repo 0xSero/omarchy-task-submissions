@@ -1,0 +1,20 @@
+schema_version = "1.4"
+artifacts = ["/app/lib/keyboard_config.py", "/app/lib/keybind_resolver.py"]
+
+[metadata]
+track = "rl"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["hyprland", "keyboard-layout", "xkb", "keybinds", "bepo"]
+source = "https://github.com/omacom/omarchy/blob/9623d416d69cca1d4c3429ab9a5e3a58e4eb9f17/default/hypr/keyboard.lua"
+difficulty_explanation = """
+Omarchy issue #22426 describes the collision. The Bépo-only special case in PR #23757 is a tempting fix, but generated layouts reject it by placing unshifted slash on other keys with shifted workspace digits. Blindly using code:61 takes F on Bépo or Z on US Dvorak. Reserving keys without comparing modifiers rules out period because of Transcode, while ignoring physical aliases can overwrite a user shortcut. AltGr needs secondary layouts that must never steer shortcuts. Even a correct choice can leave stale unbinds when switching back to US.
+"""
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
