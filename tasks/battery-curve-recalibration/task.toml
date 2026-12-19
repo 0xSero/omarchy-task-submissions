@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/plugin/Curve.js", "/app/plugin/BarWidget.qml", "/app/plugin/recalibrate.py"]
+
+[metadata]
+track = "benchmark"
+category = "plugins-apps"
+difficulty = "hard"
+tags = ["quickshell", "plugin", "battery", "calibration", "multi-monitor"]
+source = "original"
+difficulty_explanation = "The faults meet in the log file. Tightening the full-drain voltages still accepts a drain that was topped up halfway, because a short visit to the charger leaves no gap in the timestamps. Only a session_id from the widget shows it. Throttling inside each widget passes on one monitor and still doubles rows on two, while pinning one widget as the writer stops the log when its monitor is unplugged, and letting only the writer watch the charger misses a visit that another monitor's poll caught. The reload call also fails silently, because quiet mode hides a missing argument."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60

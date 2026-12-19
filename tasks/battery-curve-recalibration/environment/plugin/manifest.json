@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "example.real-battery",
+  "name": "Real Battery",
+  "version": "1.1.0",
+  "author": "example",
+  "description": "Voltage-calibrated battery gauge and real remaining time",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Real Battery",
+    "description": "Voltage-calibrated battery gauge and real remaining time",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}
