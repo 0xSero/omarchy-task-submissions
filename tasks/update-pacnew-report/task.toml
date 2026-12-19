@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/bin/omarchy-update", "/app/bin/omarchy-update-pacnew"]
+
+[metadata]
+track = "benchmark"
+category = "sysops"
+difficulty = "medium"
+tags = ["update", "pacman", "pacnew", "bash", "config-files"]
+source = "https://github.com/omacom/omarchy/pull/15149"
+difficulty_explanation = "Listing every .pacnew buries Omarchy's among ordinary Arch upkeep, and telling them apart takes two lookups: the file's owner, then whether that package comes from the omarchy repository, matched by exact name (snapper is not limine-snapper-sync) and not by an omarchy prefix (limine-mkinitcpio-hook ships from it). The report has to run after the upgrade that writes new files, repeat while they stay, ignore .pacsave and .pacorig, change nothing, and never stop the update when pacman or pacdiff fail."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 180

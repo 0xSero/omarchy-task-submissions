@@ -1,0 +1,227 @@
+#!/bin/bash
+
+# Stand-in for every command omarchy-update calls (each name in /app/bin other
+# than omarchy-update links here). Real Omarchy upgrades packages, runs
+# migrations and restarts services; this one logs each call, one line per call,
+# to $OMARCHY_STAND_IN_LOG and acts out the scenario set in the environment:
+#
+#   FAIL_STEP=<command line>    calls that start with it fail with FAIL_STATUS (default 17)
+#   FAIL_AFTER=<command line>   ...but only once a call starting with this one was logged
+#   SIGNAL_STEP=<command line>  the first such call sends the update SIGNAL (default TERM)
+#                               and dies of it too, as with Ctrl-C in a terminal
+#
+# pacman and pacdiff answer from a package database of their own:
+#
+#   PACKAGES=<file>          one line per file a package installed:
+#                              <repository> <package> <version> <path>
+#                            <repository> is where the package came from, "local" for
+#                            one built from the AUR (default /app/stand-in/packages)
+#   REPOS="<names>"          the repositories pacman.conf lists (default "core extra omarchy");
+#                            keep /etc/pacman.conf's sections in step if you write one
+#   UPGRADE_WRITES="<paths>" what the package upgrade (omarchy-update-system-pkgs) leaves
+#                            behind, space-separated: pacman saves the packaged version of
+#                            a config file edited on this machine as <path>.pacnew beside
+#                            it, and an edited file its package dropped as <path>.pacsave
+#
+#   pacman -Qo/-Qoq <file>...      the package that owns each file
+#   pacman -Q/-Qq [<package>...]   installed packages
+#   pacman -Qm/-Qn (-q)            installed packages from no configured repository / from one
+#   pacman -Ql/-Qlq <package>...   the files a package installed
+#   pacman -Qi <package>...        an installed package's name and version
+#   pacman -Sl/-Slq [<repo>...]    the packages each configured repository offers
+#   pacman -Si <package>...        a package's sync details, Repository included
+#   pacdiff -o                     each .pacnew, .pacsave and .pacorig beside a packaged file
+#
+# Anything else they refuse with status 2. The files themselves are real: create
+# the edited config files, and any .pacnew an earlier update left, before a run.
+#
+# Example: UPGRADE_WRITES=/etc/mkinitcpio.conf.d/omarchy_hooks.conf.pacnew bash /app/bin/omarchy-update -y
+
+name=${0##*/}
+log=${OMARCHY_STAND_IN_LOG:-/tmp/omarchy-stand-in.log}
+call="$name${*:+ $*}"
+
+logged() {
+  local line
+  [[ -e $log ]] || return 1
+  while IFS= read -r line; do
+    [[ $line == "$1"* ]] && return 0
+  done <"$log"
+  return 1
+}
+
+if [[ $name == "omarchy-i18n" ]]; then
+  [[ ${1:-} != "--count" ]] || shift 2
+  exec python3 -I -c '
+import json, sys
+catalog = json.load(open(sys.argv[1], encoding="utf-8"))
+text = catalog.get(sys.argv[2], sys.argv[2])
+args = sys.argv[3:]
+for i in range(len(args), 0, -1):
+    text = text.replace("%" + str(i), args[i - 1])
+print(text)
+' "$OMARCHY_PATH/default/i18n/en/cli.json" "$@"
+fi
+
+failing=0
+if [[ -n ${FAIL_STEP:-} && $call == "$FAIL_STEP"* ]] && { [[ -z ${FAIL_AFTER:-} ]] || logged "$FAIL_AFTER"; }; then
+  failing=1
+fi
+
+printf '%s\n' "$call" >>"$log"
+
+if [[ -n ${SIGNAL_STEP:-} && $call == "$SIGNAL_STEP"* && ! -e $log.signalled.$PPID ]]; then
+  : >"$log.signalled.$PPID"
+  kill -s "${SIGNAL:-TERM}" "$PPID"
+  exit $((128 + $(kill -l "${SIGNAL:-TERM}")))
+fi
+
+if (( failing )); then
+  echo "$name: failed" >&2
+  exit "${FAIL_STATUS:-17}"
+fi
+
+case $name in
+  sudo)
+    while [[ ${1:-} == -* ]]; do shift; done
+    (( $# )) || exit 0
+    exec "$@"
+    ;;
+  omarchy-update-restart)
+    [[ ${1:-} != "--reboot-only" ]] || echo "Reboot now? (the update offers a reboot here)"
+    ;;
+  omarchy-update-system-pkgs)
+    for written in ${UPGRADE_WRITES:-}; do
+      mkdir -p "${written%/*}"
+      printf 'left by the package upgrade: %s\n' "$written" >"$written"
+    done
+    ;;
+  pacman | pacdiff)
+    exec python3 -I - "$name" "$@" <<'PY'
+import os
+import sys
+
+name, args = sys.argv[1], sys.argv[2:]
+database = os.environ.get("PACKAGES") or "/app/stand-in/packages"
+repos = (os.environ.get("REPOS") or "core extra omarchy").split()
+
+rows = []
+with open(database, encoding="utf-8") as f:
+    for line in f:
+        if line.strip() and not line.startswith("#"):
+            repo, package, version, path = line.split(None, 3)
+            rows.append((repo, package, version, path.strip()))
+installed = {}
+for repo, package, version, path in rows:
+    installed.setdefault(package, (repo, version))
+
+
+def refuse():
+    print(f"{name} stand-in: unsupported: {' '.join([name, *args])}", file=sys.stderr)
+    sys.exit(2)
+
+
+if name == "pacdiff":
+    if not {"-o", "--output"} & set(args) or {"-s", "--sudo", "-b", "--backup"} & set(args):
+        refuse()
+    for path in sorted({row[3] for row in rows}):
+        for suffix in (".pacnew", ".pacsave", ".pacorig"):
+            if os.path.isfile(path + suffix):
+                print(path + suffix)
+    sys.exit(0)
+
+operation, letters, targets = None, [], []
+words = iter(args)
+for word in words:
+    if word == "--":
+        targets.extend(words)
+    elif word in ("--query", "--sync"):
+        operation = word[2].upper()
+    elif word in ("--owns", "--quiet", "--list", "--info", "--foreign", "--native"):
+        letters.append(word[2])
+    elif word == "--color":
+        next(words, None)
+    elif word.startswith("--color=") or word == "--noconfirm":
+        pass
+    elif word.startswith("-") and not word.startswith("--") and len(word) > 1:
+        for letter in word[1:]:
+            if letter in "QS":
+                operation = letter
+            else:
+                letters.append(letter)
+    elif word.startswith("-"):
+        refuse()
+    else:
+        targets.append(word)
+flags = set(letters)
+if len(letters) != len(flags):
+    refuse()
+
+
+def foreign(package):
+    return installed[package][0] not in repos
+
+
+status = 0
+if operation == "Q" and flags <= {"l", "q"} and "l" in flags and targets:
+    for package in targets:
+        if package not in installed:
+            print(f"error: package '{package}' was not found", file=sys.stderr)
+            status = 1
+        for repo, owner, version, path in rows:
+            if owner == package:
+                print(path if "q" in flags else f"{package} {path}")
+elif operation == "Q" and flags <= {"m", "q"} | {"n"} and flags & {"m", "n"} and len(flags & {"m", "n"}) == 1:
+    for package in sorted(installed):
+        if foreign(package) == ("m" in flags):
+            print(package if "q" in flags else f"{package} {installed[package][1]}")
+elif operation == "Q" and flags <= {"o", "q"} and "o" in flags and targets:
+    for target in targets:
+        path = os.path.abspath(target)
+        owner = next((row for row in rows if row[3] == path), None)
+        if not os.path.lexists(path):
+            print(f"error: failed to read file '{target}': No such file or directory", file=sys.stderr)
+            status = 1
+        elif owner is None:
+            print(f"error: No package owns {path}", file=sys.stderr)
+            status = 1
+        else:
+            print(owner[1] if "q" in flags else f"{path} is owned by {owner[1]} {owner[2]}")
+elif operation == "Q" and flags <= {"q"}:
+    for package in targets or sorted(installed):
+        if package in installed:
+            print(package if "q" in flags else f"{package} {installed[package][1]}")
+        else:
+            print(f"error: package '{package}' was not found", file=sys.stderr)
+            status = 1
+elif operation == "Q" and flags == {"i"} and targets:
+    for package in targets:
+        if package in installed:
+            print(f"Name            : {package}\nVersion         : {installed[package][1]}\n")
+        else:
+            print(f"error: package '{package}' was not found", file=sys.stderr)
+            status = 1
+elif operation == "S" and flags <= {"l", "q"} and "l" in flags:
+    for repo in targets or repos:
+        if repo not in repos:
+            print(f"error: repository \"{repo}\" was not found.", file=sys.stderr)
+            status = 1
+            continue
+        for package in sorted(p for p, (r, _) in installed.items() if r == repo):
+            print(package if "q" in flags else f"{repo} {package} {installed[package][1]} [installed]")
+elif operation == "S" and flags == {"i"} and targets:
+    for package in targets:
+        repo, version = installed.get(package, ("local", ""))
+        if repo in repos:
+            print(f"Repository      : {repo}\nName            : {package}\nVersion         : {version}\n")
+        else:
+            print(f"error: package '{package}' was not found", file=sys.stderr)
+            status = 1
+else:
+    refuse()
+sys.exit(status)
+PY
+    ;;
+esac
+
+exit 0
