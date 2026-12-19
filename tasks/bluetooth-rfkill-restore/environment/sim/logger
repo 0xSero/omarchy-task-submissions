@@ -1,0 +1,14 @@
+#!/bin/sh
+# Simulated logger: appends to /var/lib/rfkill-sim/journal.log
+tag=logger
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -t) tag="$2"; shift 2 ;;
+    -p|-n|-P|-u) shift 2 ;;
+    -s|-i) shift ;;
+    --) shift; break ;;
+    *) break ;;
+  esac
+done
+mkdir -p /var/lib/rfkill-sim
+printf '%s %s: %s\n' "$(date +%H:%M:%S)" "$tag" "$*" >> /var/lib/rfkill-sim/journal.log

@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/usr/local/bin/bluetooth-rfkill-guard", "/etc/udev/rules.d/90-bluetooth-boot-block.rules", "/home/demo/.local/bin/bluetooth-toggle"]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "ultra-hard"
+tags = ["bluetooth", "rfkill", "udev", "systemd-rfkill", "shell", "race"]
+source = "original"
+difficulty_explanation = "Two faults interact across a root udev hook and a user-session script. The restored state after a power loss arrives as a change event the rule ignores, and the guard decides a toggle is in progress whenever another Bluetooth switch is unblocked, which a restore or a stray rfkill unblock also produces. The tempting fix is adding ACTION==change: it passes the plain power-loss boot, but a restore or stray unblock that flips both switches at once still looks like a toggle and stays on. Blocking unconditionally breaks Super+Shift+B, because the controller re-enumerates during every toggle-on. The real fix needs an explicit signal from the toggle that the guard can read from udev's bare environment, which must expire if the toggle is killed and must not outlive a normal toggle run."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 300

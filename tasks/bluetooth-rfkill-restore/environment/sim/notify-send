@@ -1,0 +1,4 @@
+#!/bin/sh
+# Simulated notify-send: appends the notification to /var/lib/rfkill-sim/notify.log
+mkdir -p /var/lib/rfkill-sim
+printf '%s\n' "$*" >> /var/lib/rfkill-sim/notify.log

@@ -1,0 +1,4 @@
+# Keep the Bluetooth radio off at boot: the Intel controller's own rfkill switch
+# (hci0) appears after bluetooth-boot-block.service has run, unblocked.
+# The guard leaves it alone while Super+Shift+B is turning Bluetooth on.
+ACTION=="add", SUBSYSTEM=="rfkill", ENV{RFKILL_TYPE}=="bluetooth", RUN+="/usr/local/bin/bluetooth-rfkill-guard %k"
