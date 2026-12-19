@@ -1,0 +1,735 @@
+{
+ "gestures": {
+  "2 down": [],
+  "2 left": [
+   "dsp:send_key_state{key=RIGHT,mods=ALT,state=down}",
+   "dsp:send_key_state{key=RIGHT,mods=ALT,state=up}"
+  ],
+  "2 right": [
+   "dsp:send_key_state{key=LEFT,mods=ALT,state=down}",
+   "dsp:send_key_state{key=LEFT,mods=ALT,state=up}"
+  ],
+  "2 up": [],
+  "3 down": [
+   "exec:/home/demo/.config/hypr/scripts/smart-close.sh"
+  ],
+  "3 up": [
+   "dsp:window.fullscreen{mode=fullscreen}"
+  ],
+  "4 down": [
+   "gesture:fullscreen{}"
+  ],
+  "4 left": [
+   "dsp:window.move{workspace=r-1}"
+  ],
+  "4 right": [
+   "dsp:window.move{workspace=r+1}"
+  ],
+  "4 up": []
+ },
+ "keys": {
+  "ALT + F11": {
+   "binds": 1,
+   "double": [
+    "dsp:window.fullscreen{mode=maximized}",
+    "dsp:window.fullscreen{mode=maximized}"
+   ],
+   "press": [
+    "dsp:window.fullscreen{mode=maximized}"
+   ]
+  },
+  "ALT + SHIFT + TAB": {
+   "binds": 2,
+   "double": [
+    "dsp:window.alter_zorder{mode=bottom}",
+    "dsp:window.cycle_next{next=false}",
+    "dsp:window.alter_zorder{mode=bottom}",
+    "dsp:window.cycle_next{next=false}"
+   ],
+   "press": [
+    "dsp:window.alter_zorder{mode=bottom}",
+    "dsp:window.cycle_next{next=false}"
+   ]
+  },
+  "ALT + TAB": {
+   "binds": 2,
+   "double": [
+    "dsp:window.cycle_next{}",
+    "dsp:window.bring_to_top{}",
+    "dsp:window.cycle_next{}",
+    "dsp:window.bring_to_top{}"
+   ],
+   "press": [
+    "dsp:window.cycle_next{}",
+    "dsp:window.bring_to_top{}"
+   ]
+  },
+  "CTRL + ALT + TAB": {
+   "binds": 1,
+   "double": [
+    "dsp:focus{monitor=+1}",
+    "dsp:focus{monitor=+1}"
+   ],
+   "press": [
+    "dsp:focus{monitor=+1}"
+   ]
+  },
+  "F15": {
+   "binds": 1,
+   "double": [
+    "dsp:send_key_state{key=C,mods=CTRL,state=down}",
+    "dsp:send_key_state{key=C,mods=CTRL,state=down}",
+    "dsp:send_key_state{key=C,mods=CTRL,state=up}",
+    "dsp:send_key_state{key=C,mods=CTRL,state=up}"
+   ],
+   "press": [
+    "dsp:send_key_state{key=C,mods=CTRL,state=down}",
+    "dsp:send_key_state{key=C,mods=CTRL,state=up}"
+   ]
+  },
+  "F16": {
+   "binds": 1,
+   "double": [
+    "dsp:send_key_state{key=V,mods=CTRL,state=down}",
+    "dsp:send_key_state{key=V,mods=CTRL,state=down}",
+    "dsp:send_key_state{key=V,mods=CTRL,state=up}",
+    "dsp:send_key_state{key=V,mods=CTRL,state=up}"
+   ],
+   "press": [
+    "dsp:send_key_state{key=V,mods=CTRL,state=down}",
+    "dsp:send_key_state{key=V,mods=CTRL,state=up}"
+   ]
+  },
+  "MOUSE:277": {
+   "binds": 1,
+   "double": [
+    "dsp:window.fullscreen{mode=fullscreen}",
+    "dsp:window.fullscreen{mode=fullscreen}"
+   ],
+   "press": [
+    "dsp:window.fullscreen{mode=fullscreen}"
+   ]
+  },
+  "PRINT": {
+   "binds": 1,
+   "double": [
+    "exec:omarchy-capture-screenshot",
+    "exec:omarchy-capture-screenshot"
+   ],
+   "press": [
+    "exec:omarchy-capture-screenshot"
+   ]
+  },
+  "SUPER + ALT + F": {
+   "binds": 1,
+   "double": [
+    "dsp:window.fullscreen{mode=maximized}",
+    "dsp:window.fullscreen{mode=maximized}"
+   ],
+   "press": [
+    "dsp:window.fullscreen{mode=maximized}"
+   ]
+  },
+  "SUPER + ALT + RETURN": {
+   "binds": 1,
+   "double": [
+    "exec:omarchy-launch-terminal-tmux",
+    "exec:omarchy-launch-terminal-tmux"
+   ],
+   "press": [
+    "exec:omarchy-launch-terminal-tmux"
+   ]
+  },
+  "SUPER + ALT + SPACE": {
+   "binds": 1,
+   "double": [
+    "exec:omarchy-menu toggle root",
+    "exec:omarchy-menu toggle root"
+   ],
+   "press": [
+    "exec:omarchy-menu toggle root"
+   ]
+  },
+  "SUPER + B": {
+   "binds": 1,
+   "double": [
+    "exec:omarchy-launch-or-focus '^brave-browser$' 'uwsm-app -- brave --ozone-platform=wayland'",
+    "exec:omarchy-launch-or-focus '^brave-browser$' 'uwsm-app -- brave --ozone-platform=wayland'"
+   ],
+   "press": [
+    "exec:omarchy-launch-or-focus '^brave-browser$' 'uwsm-app -- brave --ozone-platform=wayland'"
+   ]
+  },
+  "SUPER + CODE:10": {
+   "binds": 1,
+   "double": [
+    "dsp:focus{workspace=1}",
+    "dsp:focus{workspace=1}"
+   ],
+   "press": [
+    "dsp:focus{workspace=1}"
+   ]
+  },
+  "SUPER + CODE:11": {
+   "binds": 1,
+   "double": [
+    "dsp:focus{workspace=2}",
+    "dsp:focus{workspace=2}"
+   ],
+   "press": [
+    "dsp:focus{workspace=2}"
+   ]
+  },
+  "SUPER + CODE:12": {
+   "binds": 1,
+   "double": [
+    "dsp:focus{workspace=3}",
+    "dsp:focus{workspace=3}"
+   ],
+   "press": [
+    "dsp:focus{workspace=3}"
+   ]
+  },
+  "SUPER + CODE:13": {
+   "binds": 1,
+   "double": [
+    "dsp:focus{workspace=4}",
+    "dsp:focus{workspace=4}"
+   ],
+   "press": [
+    "dsp:focus{workspace=4}"
+   ]
+  },
+  "SUPER + CODE:14": {
+   "binds": 1,
+   "double": [
+    "dsp:focus{workspace=5}",
+    "dsp:focus{workspace=5}"
+   ],
+   "press": [
+    "dsp:focus{workspace=5}"
+   ]
+  },
+  "SUPER + CODE:15": {
+   "binds": 1,
+   "double": [
+    "dsp:focus{workspace=6}",
+    "dsp:focus{workspace=6}"
+   ],
+   "press": [
+    "dsp:focus{workspace=6}"
+   ]
+  },
+  "SUPER + CODE:16": {
+   "binds": 1,
+   "double": [
+    "dsp:focus{workspace=7}",
+    "dsp:focus{workspace=7}"
+   ],
+   "press": [
+    "dsp:focus{workspace=7}"
+   ]
+  },
+  "SUPER + CODE:17": {
+   "binds": 1,
+   "double": [
+    "dsp:focus{workspace=8}",
+    "dsp:focus{workspace=8}"
+   ],
+   "press": [
+    "dsp:focus{workspace=8}"
+   ]
+  },
+  "SUPER + CODE:18": {
+   "binds": 1,
+   "double": [
+    "dsp:focus{workspace=9}",
+    "dsp:focus{workspace=9}"
+   ],
+   "press": [
+    "dsp:focus{workspace=9}"
+   ]
+  },
+  "SUPER + COMMA": {
+   "binds": 1,
+   "double": [
+    "exec:makoctl dismiss",
+    "exec:makoctl dismiss"
+   ],
+   "press": [
+    "exec:makoctl dismiss"
+   ]
+  },
+  "SUPER + CTRL + ALT + E": {
+   "binds": 1,
+   "double": [
+    "exec:omarchy-shell shell toggle 'omarchy.elsewhen'",
+    "exec:omarchy-shell shell toggle 'omarchy.elsewhen'"
+   ],
+   "press": [
+    "exec:omarchy-shell shell toggle 'omarchy.elsewhen'"
+   ]
+  },
+  "SUPER + CTRL + L": {
+   "binds": 1,
+   "double": [
+    "exec:omarchy-system-lock",
+    "exec:omarchy-system-lock"
+   ],
+   "press": [
+    "exec:omarchy-system-lock"
+   ]
+  },
+  "SUPER + CTRL + M": {
+   "binds": 1,
+   "double": [
+    "exec:/home/demo/.local/bin/monochrome-toggle",
+    "exec:/home/demo/.local/bin/monochrome-toggle"
+   ],
+   "press": [
+    "exec:/home/demo/.local/bin/monochrome-toggle"
+   ]
+  },
+  "SUPER + CTRL + N": {
+   "binds": 1,
+   "double": [
+    "exec:/home/demo/.config/hypr/scripts/toggle-nightlight.sh",
+    "exec:/home/demo/.config/hypr/scripts/toggle-nightlight.sh"
+   ],
+   "press": [
+    "exec:/home/demo/.config/hypr/scripts/toggle-nightlight.sh"
+   ]
+  },
+  "SUPER + CTRL + RETURN": {
+   "binds": 1,
+   "double": [
+    "exec:/home/demo/.config/hypr/scripts/herdr-focus.sh",
+    "exec:/home/demo/.config/hypr/scripts/herdr-focus.sh"
+   ],
+   "press": [
+    "exec:/home/demo/.config/hypr/scripts/herdr-focus.sh"
+   ]
+  },
+  "SUPER + CTRL + T": {
+   "binds": 1,
+   "double": [
+    "exec:/home/demo/.config/hypr/scripts/notes-scratchpad.sh",
+    "exec:/home/demo/.config/hypr/scripts/notes-scratchpad.sh"
+   ],
+   "press": [
+    "exec:/home/demo/.config/hypr/scripts/notes-scratchpad.sh"
+   ]
+  },
+  "SUPER + DOWN": {
+   "binds": 1,
+   "double": [
+    "dsp:focus{direction=d}",
+    "dsp:focus{direction=d}"
+   ],
+   "press": [
+    "dsp:focus{direction=d}"
+   ]
+  },
+  "SUPER + ESCAPE": {
+   "binds": 1,
+   "double": [
+    "exec:omarchy-menu toggle 'system'",
+    "exec:omarchy-menu toggle 'system'"
+   ],
+   "press": [
+    "exec:omarchy-menu toggle 'system'"
+   ]
+  },
+  "SUPER + F": {
+   "binds": 1,
+   "double": [
+    "dsp:window.fullscreen{mode=fullscreen}",
+    "dsp:window.fullscreen{mode=fullscreen}"
+   ],
+   "press": [
+    "dsp:window.fullscreen{mode=fullscreen}"
+   ]
+  },
+  "SUPER + J": {
+   "binds": 1,
+   "double": [
+    "dsp:layout{1=togglesplit}",
+    "dsp:layout{1=togglesplit}"
+   ],
+   "press": [
+    "dsp:layout{1=togglesplit}"
+   ]
+  },
+  "SUPER + K": {
+   "binds": 1,
+   "double": [
+    "exec:omarchy-menu-keybindings",
+    "exec:omarchy-menu-keybindings"
+   ],
+   "press": [
+    "exec:omarchy-menu-keybindings"
+   ]
+  },
+  "SUPER + L": {
+   "binds": 1,
+   "double": [
+    "exec:omarchy-system-lock",
+    "exec:omarchy-system-lock"
+   ],
+   "press": [
+    "exec:omarchy-system-lock"
+   ]
+  },
+  "SUPER + LEFT": {
+   "binds": 1,
+   "double": [
+    "dsp:focus{direction=l}",
+    "dsp:focus{direction=l}"
+   ],
+   "press": [
+    "dsp:focus{direction=l}"
+   ]
+  },
+  "SUPER + M": {
+   "binds": 1,
+   "double": [
+    "exec:uwsm-app -- brave --app=https://mail.example.com/",
+    "exec:uwsm-app -- brave --app=https://mail.example.com/"
+   ],
+   "press": [
+    "exec:uwsm-app -- brave --app=https://mail.example.com/"
+   ]
+  },
+  "SUPER + MOUSE:272": {
+   "binds": 2,
+   "double": [
+    "dsp:window.drag{}",
+    "dsp:window.drag{}",
+    "exec:omarchy-hyprland-window-pop"
+   ],
+   "press": [
+    "dsp:window.drag{}"
+   ]
+  },
+  "SUPER + MOUSE:273": {
+   "binds": 1,
+   "double": [
+    "dsp:window.resize{}",
+    "dsp:window.resize{}"
+   ],
+   "press": [
+    "dsp:window.resize{}"
+   ]
+  },
+  "SUPER + O": {
+   "binds": 1,
+   "double": [
+    "exec:omarchy-launch-or-focus '^obsidian$' 'uwsm-app -- obsidian'",
+    "exec:omarchy-launch-or-focus '^obsidian$' 'uwsm-app -- obsidian'"
+   ],
+   "press": [
+    "exec:omarchy-launch-or-focus '^obsidian$' 'uwsm-app -- obsidian'"
+   ]
+  },
+  "SUPER + P": {
+   "binds": 1,
+   "double": [
+    "dsp:window.pseudo{}",
+    "dsp:window.pseudo{}"
+   ],
+   "press": [
+    "dsp:window.pseudo{}"
+   ]
+  },
+  "SUPER + RETURN": {
+   "binds": 1,
+   "double": [
+    "exec:omarchy-launch-terminal",
+    "exec:omarchy-launch-terminal"
+   ],
+   "press": [
+    "exec:omarchy-launch-terminal"
+   ]
+  },
+  "SUPER + RIGHT": {
+   "binds": 1,
+   "double": [
+    "dsp:focus{direction=r}",
+    "dsp:focus{direction=r}"
+   ],
+   "press": [
+    "dsp:focus{direction=r}"
+   ]
+  },
+  "SUPER + SHIFT + B": {
+   "binds": 1,
+   "double": [
+    "exec:/home/demo/.local/bin/bluetooth-toggle",
+    "exec:/home/demo/.local/bin/bluetooth-toggle"
+   ],
+   "press": [
+    "exec:/home/demo/.local/bin/bluetooth-toggle"
+   ]
+  },
+  "SUPER + SHIFT + CODE:10": {
+   "binds": 1,
+   "double": [
+    "dsp:window.move{workspace=1}",
+    "dsp:window.move{workspace=1}"
+   ],
+   "press": [
+    "dsp:window.move{workspace=1}"
+   ]
+  },
+  "SUPER + SHIFT + CODE:11": {
+   "binds": 1,
+   "double": [
+    "dsp:window.move{workspace=2}",
+    "dsp:window.move{workspace=2}"
+   ],
+   "press": [
+    "dsp:window.move{workspace=2}"
+   ]
+  },
+  "SUPER + SHIFT + CODE:12": {
+   "binds": 1,
+   "double": [
+    "dsp:window.move{workspace=3}",
+    "dsp:window.move{workspace=3}"
+   ],
+   "press": [
+    "dsp:window.move{workspace=3}"
+   ]
+  },
+  "SUPER + SHIFT + CODE:13": {
+   "binds": 1,
+   "double": [
+    "dsp:window.move{workspace=4}",
+    "dsp:window.move{workspace=4}"
+   ],
+   "press": [
+    "dsp:window.move{workspace=4}"
+   ]
+  },
+  "SUPER + SHIFT + CODE:14": {
+   "binds": 1,
+   "double": [
+    "dsp:window.move{workspace=5}",
+    "dsp:window.move{workspace=5}"
+   ],
+   "press": [
+    "dsp:window.move{workspace=5}"
+   ]
+  },
+  "SUPER + SHIFT + CODE:15": {
+   "binds": 1,
+   "double": [
+    "dsp:window.move{workspace=6}",
+    "dsp:window.move{workspace=6}"
+   ],
+   "press": [
+    "dsp:window.move{workspace=6}"
+   ]
+  },
+  "SUPER + SHIFT + CODE:16": {
+   "binds": 1,
+   "double": [
+    "dsp:window.move{workspace=7}",
+    "dsp:window.move{workspace=7}"
+   ],
+   "press": [
+    "dsp:window.move{workspace=7}"
+   ]
+  },
+  "SUPER + SHIFT + CODE:17": {
+   "binds": 1,
+   "double": [
+    "dsp:window.move{workspace=8}",
+    "dsp:window.move{workspace=8}"
+   ],
+   "press": [
+    "dsp:window.move{workspace=8}"
+   ]
+  },
+  "SUPER + SHIFT + CODE:18": {
+   "binds": 1,
+   "double": [
+    "dsp:window.move{workspace=9}",
+    "dsp:window.move{workspace=9}"
+   ],
+   "press": [
+    "dsp:window.move{workspace=9}"
+   ]
+  },
+  "SUPER + SHIFT + D": {
+   "binds": 1,
+   "double": [
+    "exec:omarchy-launch-tui lazydocker",
+    "exec:omarchy-launch-tui lazydocker"
+   ],
+   "press": [
+    "exec:omarchy-launch-tui lazydocker"
+   ]
+  },
+  "SUPER + SHIFT + F": {
+   "binds": 1,
+   "double": [
+    "exec:uwsm-app -- nautilus --new-window",
+    "exec:uwsm-app -- nautilus --new-window"
+   ],
+   "press": [
+    "exec:uwsm-app -- nautilus --new-window"
+   ]
+  },
+  "SUPER + SHIFT + M": {
+   "binds": 1,
+   "double": [
+    "exec:/home/demo/.config/hypr/scripts/noise-ctl.sh summon",
+    "exec:/home/demo/.config/hypr/scripts/noise-ctl.sh summon"
+   ],
+   "press": [
+    "exec:/home/demo/.config/hypr/scripts/noise-ctl.sh summon"
+   ]
+  },
+  "SUPER + SHIFT + N": {
+   "binds": 1,
+   "double": [
+    "exec:omarchy-launch-editor",
+    "exec:omarchy-launch-editor"
+   ],
+   "press": [
+    "exec:omarchy-launch-editor"
+   ]
+  },
+  "SUPER + SHIFT + O": {
+   "binds": 1,
+   "double": [
+    "exec:omarchy-launch-or-focus '^obsidian$' 'uwsm-app -- obsidian -disable-gpu'",
+    "exec:omarchy-launch-or-focus '^obsidian$' 'uwsm-app -- obsidian -disable-gpu'"
+   ],
+   "press": [
+    "exec:omarchy-launch-or-focus '^obsidian$' 'uwsm-app -- obsidian -disable-gpu'"
+   ]
+  },
+  "SUPER + SHIFT + RETURN": {
+   "binds": 1,
+   "double": [
+    "exec:omarchy-launch-browser",
+    "exec:omarchy-launch-browser"
+   ],
+   "press": [
+    "exec:omarchy-launch-browser"
+   ]
+  },
+  "SUPER + SHIFT + SPACE": {
+   "binds": 1,
+   "double": [
+    "exec:omarchy-toggle-bar",
+    "exec:omarchy-toggle-bar"
+   ],
+   "press": [
+    "exec:omarchy-toggle-bar"
+   ]
+  },
+  "SUPER + SHIFT + T": {
+   "binds": 1,
+   "double": [
+    "exec:/home/demo/.config/hypr/scripts/typora-toggle.sh",
+    "exec:/home/demo/.config/hypr/scripts/typora-toggle.sh"
+   ],
+   "press": [
+    "exec:/home/demo/.config/hypr/scripts/typora-toggle.sh"
+   ]
+  },
+  "SUPER + SHIFT + TAB": {
+   "binds": 1,
+   "double": [
+    "dsp:focus{workspace=m-1}",
+    "dsp:focus{workspace=m-1}"
+   ],
+   "press": [
+    "dsp:focus{workspace=m-1}"
+   ]
+  },
+  "SUPER + SHIFT + V": {
+   "binds": 1,
+   "double": [
+    "exec:/home/demo/.config/hypr/scripts/vlc-summon.sh",
+    "exec:/home/demo/.config/hypr/scripts/vlc-summon.sh"
+   ],
+   "press": [
+    "exec:/home/demo/.config/hypr/scripts/vlc-summon.sh"
+   ]
+  },
+  "SUPER + SPACE": {
+   "binds": 1,
+   "double": [
+    "exec:omarchy-menu toggle apps",
+    "exec:omarchy-menu toggle apps"
+   ],
+   "press": [
+    "exec:omarchy-menu toggle apps"
+   ]
+  },
+  "SUPER + T": {
+   "binds": 1,
+   "double": [
+    "exec:omarchy-launch-or-focus '^org\\.telegram\\.desktop$' 'uwsm-app -- flatpak run org.telegram.desktop'",
+    "exec:omarchy-launch-or-focus '^org\\.telegram\\.desktop$' 'uwsm-app -- flatpak run org.telegram.desktop'"
+   ],
+   "press": [
+    "exec:omarchy-launch-or-focus '^org\\.telegram\\.desktop$' 'uwsm-app -- flatpak run org.telegram.desktop'"
+   ]
+  },
+  "SUPER + TAB": {
+   "binds": 1,
+   "double": [
+    "dsp:focus{workspace=m+1}",
+    "dsp:focus{workspace=m+1}"
+   ],
+   "press": [
+    "dsp:focus{workspace=m+1}"
+   ]
+  },
+  "SUPER + UP": {
+   "binds": 1,
+   "double": [
+    "dsp:focus{direction=u}",
+    "dsp:focus{direction=u}"
+   ],
+   "press": [
+    "dsp:focus{direction=u}"
+   ]
+  },
+  "SUPER + W": {
+   "binds": 1,
+   "double": [
+    "exec:/home/demo/.config/hypr/scripts/close-or-tray.sh",
+    "exec:/home/demo/.config/hypr/scripts/close-or-tray.sh"
+   ],
+   "press": [
+    "exec:/home/demo/.config/hypr/scripts/close-or-tray.sh"
+   ]
+  },
+  "SUPER + Y": {
+   "binds": 1,
+   "double": [
+    "exec:/home/demo/.config/hypr/scripts/youtube-ctl.sh summon",
+    "exec:/home/demo/.config/hypr/scripts/youtube-ctl.sh summon"
+   ],
+   "press": [
+    "exec:/home/demo/.config/hypr/scripts/youtube-ctl.sh summon"
+   ]
+  },
+  "SUPER + Z": {
+   "binds": 1,
+   "double": [
+    "exec:omarchy-launch-tui btop",
+    "exec:omarchy-launch-tui btop"
+   ],
+   "press": [
+    "exec:omarchy-launch-tui btop"
+   ]
+  }
+ }
+}
