@@ -1,0 +1,2 @@
+# Alienware AW-ELC chassis lighting controller.
+SUBSYSTEM=="usb", ATTR{idVendor}=="187c", GROUP="plugdev", MODE="0660", TAG+="uaccess"

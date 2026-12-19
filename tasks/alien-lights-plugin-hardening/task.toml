@@ -1,0 +1,23 @@
+schema_version = "1.4"
+artifacts = [
+  "/app/src/main.c",
+  "/app/src/state.c",
+  "/app/udev/99-alien-lights.rules",
+  "/app/plugin/BarWidget.qml",
+]
+
+[metadata]
+track = "benchmark"
+category = "plugins-apps"
+difficulty = "hard"
+tags = ["omarchy", "plugin", "qml", "c", "libusb", "udev", "state-machine", "security", "concurrency"]
+source = "https://github.com/IlyaasK/omarchy-alien-lights"
+difficulty_explanation = "The repair spans a C state machine and atomic persistence, Linux permission/symlink/concurrency safety, udev policy, and QML IPC hardening. Tempting partial fixes include only changing the save-failure exit code while leaving the write non-atomic or symlink-following, fixing one boundary but not corrupt-cache recovery, keeping GROUP=plugdev or a vendor-only USB match, and switching to argv arrays while still rendering unbounded rich-text errors; read-only state directories, symlink targets, concurrent toggles, and corrupt caches expose each shortcut."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120
