@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/bin/configure-hang-telemetry.sh"]
+
+[metadata]
+track = "rl"
+category = "sysops"
+difficulty = "hard"
+tags = ["netconsole", "printk", "sysctl", "watchdog", "headless", "omarchy"]
+source = "original"
+difficulty_explanation = "netconsole reports enabled=1, but the quiet-boot console loglevel of 0 silently drops every kernel message before it reaches the network. The tempting over-correction, kernel.printk = 7 4 1 4, makes errors arrive but also floods the receiver with priority-4 UFW blocks. A live-only printk edit works until the next boot replays sysctl.d. The script's own check trusts the enabled flag. Comparing more settings is not enough either: the verifier also loses or leaks messages while every setting looks healthy, so the check has to send fresh messages and look at what the receiver logged. The watchdog drop-in is also present but uses a key systemd ignores."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 180

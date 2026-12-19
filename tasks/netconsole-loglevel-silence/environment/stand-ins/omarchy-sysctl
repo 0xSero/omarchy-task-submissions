@@ -1,0 +1,40 @@
+#!/usr/local/bin/python3 -I
+"""Apply /app/sysroot/etc/sysctl.d/*.conf the way the boot-time sysctl pass does.
+
+Files are read in lexical order and the last assignment of a key wins.
+"""
+
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path("/app/sysroot")
+PRINTK = ROOT / "proc/sys/kernel/printk"
+
+
+def load():
+    settings = {}
+    for conf in sorted((ROOT / "etc/sysctl.d").glob("*.conf"), key=lambda path: path.name):
+        for line in conf.read_text().splitlines():
+            line = line.strip()
+            if not line or line[0] in "#;" or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            key = key.strip().removeprefix("-").replace("/", ".")
+            settings[key] = " ".join(value.split())
+    return settings
+
+
+if sys.argv[1:] != ["--system"]:
+    sys.exit("Usage: omarchy-sysctl --system")
+
+settings = load()
+if "kernel.printk" in settings:
+    # As in the kernel, a short write changes only the leading fields.
+    new = [str(int(field)) for field in settings["kernel.printk"].split()][:4]
+    live = PRINTK.read_text().split()
+    PRINTK.write_text("\t".join(new + live[len(new):]) + "\n")
+
+state = ROOT / "var/state/sysctl-applied.json"
+state.parent.mkdir(parents=True, exist_ok=True)
+state.write_text(json.dumps(settings, indent=2, sort_keys=True) + "\n")

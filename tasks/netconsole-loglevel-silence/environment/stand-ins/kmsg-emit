@@ -1,0 +1,50 @@
+#!/usr/local/bin/python3 -I
+"""Emit one kernel message: record it locally, then offer it to netconsole.
+
+Delivery is fire-and-forget, so a lost message is not an error.
+"""
+
+import argparse
+from pathlib import Path
+
+ROOT = Path("/app/sysroot")
+TARGET = ROOT / "sys/kernel/config/netconsole/lan"
+
+
+def append(name, line):
+    with open(ROOT / "var/log" / name, "a") as log:
+        log.write(line + "\n")
+
+
+def parameter(name):
+    return (TARGET / name).read_text().strip()
+
+
+def receiver():
+    lines = (ROOT / "etc/netconsole-receiver.conf").read_text().splitlines()
+    return dict(line.split("=", 1) for line in lines if "=" in line and not line.startswith("#"))
+
+
+def delivered(pri):
+    console_loglevel = int((ROOT / "proc/sys/kernel/printk").read_text().split()[0])
+    if pri >= console_loglevel or parameter("enabled") != "1":
+        return False
+    listener = receiver()
+    return (
+        listener["listening"] == "1"
+        and parameter("remote_ip") == listener["ip"]
+        and parameter("remote_port") == listener["port"]
+        and parameter("remote_mac").lower() == listener["mac"].lower()
+        and parameter("local_ip") == listener["allow_from"]
+    )
+
+
+parser = argparse.ArgumentParser(description="Emit a kernel message.")
+parser.add_argument("--pri", type=int, choices=range(8), required=True, help="0 (EMERG) to 7 (DEBUG)")
+parser.add_argument("--msg", required=True)
+args = parser.parse_args()
+message = " ".join(args.msg.splitlines())
+
+append("kmsg.log", f"<{args.pri}>{message}")
+if delivered(args.pri):
+    append("netconsole-receiver.log", f"{parameter('local_ip')} {message}")
