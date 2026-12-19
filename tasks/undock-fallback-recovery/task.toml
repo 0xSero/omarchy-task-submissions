@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/recover.py"]
+
+[metadata]
+track = "benchmark"
+category = "desktop-dev"
+difficulty = "medium"
+tags = ["hyprland","hotplug","clamshell"]
+source = "https://github.com/omacom/omarchy/pull/13749"
+difficulty_explanation = "A virtual fallback output masks a black screen. Filtering by name alone misses lost events, stale hotplug samples, lid transitions and failed panel restores."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
