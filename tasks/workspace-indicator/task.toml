@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/WorkspaceBar.qml", "/app/BarButton.qml"]
+
+[metadata]
+track = "benchmark"
+category = "desktop-dev"
+difficulty = "medium"
+tags = ["qml", "workspace-switching", "input", "layout"]
+source = "original"
+difficulty_explanation = "The QML loads normally, but replacing a label changes the row layout and hit targets. Restoring the number loses the custom marker; making every empty button visible regresses other bar users."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
