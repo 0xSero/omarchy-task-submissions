@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/evidence.py", "/app/watcher.py"]
+
+[metadata]
+track = "rl"
+category = "sysops"
+difficulty = "hard"
+tags = ["wifi", "networkmanager", "rfkill", "state-machines"]
+source = "https://github.com/omacom/omarchy/pull/7831"
+difficulty_explanation = "A missing NetworkManager row and a timed-out query mean different things. A single cooldown across adapters hides real failures, while per-interface retries can reset a working hotspot or spend the budget twice."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
