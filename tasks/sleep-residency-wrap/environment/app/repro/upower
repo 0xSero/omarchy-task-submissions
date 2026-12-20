@@ -1,0 +1,14 @@
+#!/bin/bash
+case "$1" in
+  -e) printf '%s\n' /org/freedesktop/UPower/devices/battery_BAT0 ;;
+  -i) cat <<'DATA'
+  native-path:          BAT0
+  power supply:         yes
+  state:                discharging
+  percentage:           85%
+  energy:               42.6 Wh
+  energy-full:          50 Wh
+  energy-rate:          8 W
+DATA
+    ;;
+esac

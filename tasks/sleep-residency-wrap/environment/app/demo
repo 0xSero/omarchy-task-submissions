@@ -1,0 +1,27 @@
+#!/bin/bash
+set -euo pipefail
+export PATH="/app/repro:$PATH"
+sample=$(mktemp -d)
+trap 'rm -rf "$sample"' EXIT
+mkdir -p "$sample"/{power/BAT0,run,state,lpi,stats,pmc}
+export OMARCHY_POWER_SUPPLY_PATH="$sample/power" OMARCHY_SLEEP_RUN_DIR="$sample/run" OMARCHY_SLEEP_STATE_DIR="$sample/state"
+export OMARCHY_CPUIDLE_PATH="$sample/lpi" OMARCHY_SUSPEND_STATS_PATH="$sample/stats"
+export OMARCHY_PMC_DEBUG_PATH="$sample/pmc" OMARCHY_AMD_PMC_DEBUG_PATH="$sample/missing"
+export OMARCHY_UPTIME_PATH="$sample/uptime" OMARCHY_MEM_SLEEP_PATH="$sample/mem_sleep"
+printf 'Battery\n' > "$sample/power/BAT0/type"
+printf 'Discharging\n' > "$sample/power/BAT0/status"
+printf '65000000\n' > "$sample/power/BAT0/energy_full"
+printf '[s2idle] deep\n' > "$sample/mem_sleep"
+for reported in 3759352432 0; do
+  printf '1000.00 0.00\n' > "$sample/uptime"
+  printf '100000000\n' > "$sample/lpi/low_power_idle_system_residency_us"
+  printf '55000000\n' > "$sample/power/BAT0/energy_now"
+  /app/bin/omarchy-sleep-stats pre suspend
+  printf '30549.00 0.00\n' > "$sample/uptime"
+  printf '29629000000\n' > "$sample/lpi/low_power_idle_system_residency_us"
+  printf '53500000\n' > "$sample/power/BAT0/energy_now"
+  printf '%s\n' "$reported" > "$sample/stats/last_hw_sleep"
+  /app/bin/omarchy-sleep-stats post suspend
+  printf 'Kernel reported %s µs hardware sleep\n' "$reported"
+  /app/bin/omarchy-battery-status --shell | awk -F'\t' '$1 ~ /^sleep_duration$|^sleep_s0ix$/ {print}'
+done
