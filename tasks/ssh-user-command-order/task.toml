@@ -1,0 +1,22 @@
+schema_version = "1.4"
+artifacts = [
+  "/app/default/bash/env-bootstrap",
+  "/app/install/config/ssh-command-path.sh",
+  "/app/migrations/1797182527.sh",
+]
+
+[metadata]
+track = "rl"
+category = "sysops"
+difficulty = "hard"
+tags = ["omarchy", "bash", "ssh", "pam", "migration", "path"]
+source = "https://github.com/omacom/omarchy/pull/23087"
+difficulty_explanation = "Shell startup and non-interactive SSH derive command precedence independently. A desktop-only fix leaves SSH unchanged, while an aggressive upgrade overwrites administrator PATH policies or changes the user's selected toolchain."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
