@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/cutouts.py", "/app/bar.py"]
+
+[metadata]
+track = "rl"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["bar", "multi-monitor", "fractional-scaling", "geometry"]
+source = "https://github.com/omacom/omarchy/pull/17744"
+difficulty_explanation = "A split that looks right on an idle laptop can leak onto a second output or lose a column at fractional scale. Falling back to a single strip on overflow can put widgets inside the very cutout the split was meant to avoid."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
