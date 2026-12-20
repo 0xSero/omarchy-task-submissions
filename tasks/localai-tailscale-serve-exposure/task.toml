@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/cli.py"]
+
+[metadata]
+track = "rl"
+category = "sysops"
+difficulty = "hard"
+tags = ["tailscale", "cli", "lifecycle", "idempotence", "state"]
+source = "original"
+difficulty_explanation = "Running tailscale serve on start passes a simple exposure test, but a partial fix forgets declarative removal on a later start without the flag, removal on model switch or stop, handler-already-missing tolerance, and persisting state only after a successful expose."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60

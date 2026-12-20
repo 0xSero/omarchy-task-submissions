@@ -1,0 +1,29 @@
+{
+  "version": "1.2.0",
+  "server": {
+    "port": 8088
+  },
+  "profiles": [
+    {
+      "id": "cybertiel",
+      "name": "Cyber-Tiel Coder",
+      "aliases": ["code"],
+      "context": 131072,
+      "multimodal": false
+    },
+    {
+      "id": "gemma",
+      "name": "Nemotron Bolt",
+      "aliases": ["talk"],
+      "context": 32768,
+      "multimodal": true
+    },
+    {
+      "id": "spark26",
+      "name": "Spark 26",
+      "aliases": [],
+      "context": 131072,
+      "multimodal": false
+    }
+  ]
+}
