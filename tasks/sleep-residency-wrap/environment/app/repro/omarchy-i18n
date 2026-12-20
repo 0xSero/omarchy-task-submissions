@@ -1,0 +1,7 @@
+#!/bin/bash
+case "$1" in
+  battery.durationMinutes) printf '%sm\n' "$2" ;;
+  battery.durationHours) printf '%sh\n' "$2" ;;
+  battery.durationHoursMinutes) printf '%sh %sm\n' "$2" "$3" ;;
+  *) printf '%s\n' "$1" ;;
+esac

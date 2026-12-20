@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/bin/omarchy-sleep-stats"]
+
+[metadata]
+track = "rl"
+category = "sysops"
+difficulty = "hard"
+tags = ["omarchy", "s2idle", "suspend", "sysfs", "telemetry"]
+source = "https://github.com/omacom/omarchy/pull/23151"
+difficulty_explanation = "Several kernel readings disagree only after a long sleep. A blanket preference for a higher reading hides genuine shallow sleeps, and elapsed time alone cannot establish that a reading has wrapped."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
