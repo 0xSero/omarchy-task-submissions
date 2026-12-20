@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/default/hypr/workspace-modes.lua"]
+
+[metadata]
+track = "rl"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["omarchy", "hyprland", "lua", "fractional-scale", "window-management"]
+source = "https://github.com/omacom/omarchy/pull/23366"
+difficulty_explanation = "The compositor changes other windows while the workspace is floating. Saving geometry after a dispatch sees already-reflowed tiles, and trusting a floored physical-to-logical conversion drops windows exactly at the screen edge."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
