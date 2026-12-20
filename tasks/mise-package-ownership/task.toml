@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/migrate.sh", "/app/retire.py"]
+
+[metadata]
+track = "benchmark"
+category = "sysops"
+difficulty = "hard"
+tags = ["mise", "packages", "migration", "toml", "bash"]
+source = "https://github.com/omacom/omarchy/pull/19917"
+difficulty_explanation = "A stale install record, a current binary and a user's TOML declaration answer different ownership questions. Migrating by name alone can erase a user's versions; retrying a partially successful package batch can repeat installs or lose the only working CLI."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
