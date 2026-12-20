@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Repair SDDM autologin and GNOME Keyring state for an encrypted-disk Omarchy root."""
+import configparser
+import sys
+from pathlib import Path
+
+
+def repair_sddm(root: Path, user: str, session: str) -> None:
+    sddm_dir = root / "etc/sddm.conf.d"
+    sddm_dir.mkdir(parents=True, exist_ok=True)
+    # BUG: Only checks *.conf files, ignoring backup files like *.conf.bak that SDDM also loads.
+    for path in sorted(sddm_dir.glob("*.conf")):
+        parser = configparser.ConfigParser(interpolation=None)
+        parser.optionxform = str
+        parser.read(path)
+        if parser.has_section("Autologin"):
+            if parser.get("Autologin", "User", fallback="") == user:
+                return
+    (sddm_dir / "10-autologin.conf").write_text(
+        f"[Autologin]\nUser={user}\nSession={session}\nRelogin=false\n"
+    )
+
+
+def repair_keyring(root: Path, user: str) -> None:
+    keyrings_dir = root / f"home/{user}/.local/share/keyrings"
+    kr_path = keyrings_dir / "login.keyring"
+    if not kr_path.exists():
+        return
+    # BUG: Strips non-key=value lines in place, corrupting multiline secrets
+    # and leaving the keyring in plaintext format so gnome-keyring-daemon breaks again.
+    kept = []
+    for line in kr_path.read_text(errors="replace").splitlines():
+        if not line or line.startswith("[") or "=" in line:
+            kept.append(line)
+    kr_path.write_text("\n".join(kept) + "\n")
+
+
+def main() -> None:
+    if len(sys.argv) < 3:
+        sys.exit("Usage: omarchy-repair-login ROOT USER [SESSION]")
+    root = Path(sys.argv[1])
+    user = sys.argv[2]
+    session = sys.argv[3] if len(sys.argv) > 3 else "omarchy.desktop"
+    repair_sddm(root, user, session)
+    repair_keyring(root, user)
+
+
+if __name__ == "__main__":
+    main()

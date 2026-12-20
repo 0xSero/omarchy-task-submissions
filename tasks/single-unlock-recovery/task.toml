@@ -1,0 +1,21 @@
+schema_version = "1.4"
+artifacts = [
+  "/app/bin/omarchy-repair-login",
+  "/app/bin/omarchy-unlock-keyring",
+]
+
+[metadata]
+track = "rl"
+category = "composed"
+difficulty = "hard"
+tags = ["omarchy", "sddm", "gnome-keyring", "dbus", "autologin", "single-unlock", "recovery"]
+source = "original"
+difficulty_explanation = "SDDM loads every file in /etc/sddm.conf.d in lexical order regardless of extension, so a stray backup drop-in with an empty User= silently overrides autologin. Meanwhile, repairing the corrupted plaintext login.keyring in place passes single-line checks but corrupts again when gnome-keyring-daemon stores a new multiline secret and restarts; deleting the keyring loses existing credentials, and disabling autologin brings back the second boot prompt."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 90
