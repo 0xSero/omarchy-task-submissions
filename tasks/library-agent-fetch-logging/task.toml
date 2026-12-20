@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/logging_setup.py", "/app/catalog.py", "/app/library.py"]
+
+[metadata]
+track = "rl"
+category = "plugins-apps"
+difficulty = "hard"
+tags = ["observability", "logging", "rate-limit", "fallback", "catalog"]
+source = "original"
+difficulty_explanation = "Adding a log line or a borrow fallback in one place is not enough: logs still vanish on restart, separate clients bypass the shared request limit, and title misses versus numeric IDs take the wrong fallback path."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
