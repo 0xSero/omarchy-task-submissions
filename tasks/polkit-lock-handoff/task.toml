@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/handoff.py"]
+
+[metadata]
+track = "benchmark"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["polkit", "lock-screen", "callbacks", "dialog-lifecycle"]
+source = "https://github.com/omacom/omarchy/pull/19052"
+difficulty_explanation = "Hiding the prompt on lock leaves its request live. Even cancelling on intent is insufficient when cancellation calls back synchronously, a new watch races old discovery results, or an old result arrives during an identical retry."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
