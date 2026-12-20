@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/mix.py", "/app/router.py"]
+
+[metadata]
+track = "rl"
+category = "plugins-apps"
+difficulty = "hard"
+tags = ["pipewire", "chatmix", "headset", "stream-routing"]
+source = "https://github.com/acrogenesis/omarchy-steelseries"
+difficulty_explanation = "Sink trims and wheel gains are independent, and PipeWire can reuse a stream index. Applying a role on every update fights manual moves, while resetting the last valid gain on a missing sample can unmute the wrong channel."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
