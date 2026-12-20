@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/shell.py", "/app/player.py"]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "hard"
+tags = ["wallpaper", "presentation", "asynchronous-events", "hotplug"]
+source = "https://github.com/omacom/omarchy/pull/15752"
+difficulty_explanation = "Holding the still on launch is not enough. Decoder buffers are reused, presentation receipts can arrive out of order, and a blocked shell handoff may outlive the request or even the output that issued it. A fix must also preserve ordinary still transitions without replaying a hidden image."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
