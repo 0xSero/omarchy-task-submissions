@@ -1,0 +1,122 @@
+#!/usr/bin/env lua5.4
+-- Offline Hyprland Lua config host + UWSM safe-mode simulator for Omarchy 4.5.
+
+local home = os.getenv("HOME") or "/app/home"
+local omarchy = os.getenv("OMARCHY_PATH") or "/app/omarchy"
+
+local state = {
+  safe_mode = false,
+  crashed = false,
+  crash_reason = nil,
+  exec_cmds = {},
+  envs = {},
+  monitors = {},
+  windows = {},
+  options = {},
+  cursors = {},
+  toggles_loaded = false,
+  post_update_hook_loaded = false,
+  start_hooks = {},
+}
+
+local function reset_session_state()
+  state.safe_mode = false
+  state.crashed = false
+  state.crash_reason = nil
+  state.exec_cmds = {}
+  state.envs = {}
+  state.monitors = {}
+  state.windows = {}
+  state.options = {}
+  state.cursors = {}
+  state.toggles_loaded = false
+  state.post_update_hook_loaded = false
+  state.start_hooks = {}
+end
+
+_G.hl = {
+  on = function(event, fn)
+    if event == "hyprland.start" then
+      table.insert(state.start_hooks, fn)
+    end
+  end,
+  exec_cmd = function(cmd)
+    table.insert(state.exec_cmds, cmd)
+  end,
+  env = function(key, value)
+    state.envs[key] = value
+  end,
+  monitor = function(spec)
+    table.insert(state.monitors, spec)
+  end,
+  opt = function(key, value)
+    state.options[key] = value
+  end,
+  set_cursor = function(theme, size)
+    table.insert(state.cursors, { theme = theme, size = size })
+    -- Reproduce Omarchy 4.5 / Hyprland 0.56.2 crash (omacom/omarchy#16319):
+    -- applying the temporary omarchy-startup cursor before normal session init
+    -- segfaults inside CursorManager::setCursorFromName.
+    if theme == "omarchy-startup" then
+      error("SIGSEGV in CursorManager::setCursorFromName (omarchy-startup)", 0)
+    end
+  end,
+  mark_toggles_loaded = function()
+    state.toggles_loaded = true
+  end,
+  mark_update_module_loaded = function()
+    state.post_update_hook_loaded = true
+  end,
+}
+
+_G.o = {
+  launch = function(cmd)
+    return "uwsm app -- " .. cmd
+  end,
+  window = function(class_name, rules)
+    state.windows[class_name] = rules
+  end,
+}
+
+local function run_phase(phase_name)
+  reset_session_state()
+  local config_path = home .. "/.config/hypr/hyprland.lua"
+  local ok, err = pcall(function()
+    dofile(config_path)
+    for _, fn in ipairs(state.start_hooks) do
+      fn()
+    end
+  end)
+
+  if not ok then
+    state.crashed = true
+    state.safe_mode = true
+    state.crash_reason = tostring(err)
+  end
+
+  print(string.format("PHASE=%s", phase_name))
+  print(string.format("SAFE_MODE=%s", tostring(state.safe_mode)))
+  print(string.format("CRASHED=%s", tostring(state.crashed)))
+  if state.crash_reason then
+    print(string.format("CRASH_REASON=%s", state.crash_reason))
+  end
+  print(string.format("XCURSOR_THEME=%s", tostring(state.envs["XCURSOR_THEME"] or "")))
+  print(string.format("XCURSOR_SIZE=%s", tostring(state.envs["XCURSOR_SIZE"] or "")))
+  print(string.format("TOGGLES_LOADED=%s", tostring(state.toggles_loaded)))
+  print(string.format("UPDATE_MODULE_LOADED=%s", tostring(state.post_update_hook_loaded)))
+  print(string.format("GAPS_IN=%s", tostring(state.options["general:gaps_in"] or "")))
+  print(string.format("WINDOW_ABOUT=%s", tostring(state.windows["org.omarchy.about"] ~= nil)))
+  for _, m in ipairs(state.monitors) do
+    print("MONITOR=" .. m)
+  end
+  for _, c in ipairs(state.exec_cmds) do
+    print("EXEC=" .. c)
+  end
+  return not state.crashed
+end
+
+local boot_ok = run_phase("boot")
+local reload_ok = run_phase("reload")
+if not (boot_ok and reload_ok) then
+  os.exit(1)
+end
