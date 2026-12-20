@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/lab.py"]
+
+[metadata]
+track = "benchmark"
+category = "sysops"
+difficulty = "hard"
+tags = ["lab", "checkpoints", "sparse-disks", "atomic-publication"]
+source = "https://github.com/omacom/omarchy/pull/10109"
+difficulty_explanation = "Copying just the saved masks loses inherited bytes, but flattening every checkpoint destroys sparse branches. A repair must also keep the old graph readable across an interrupted switch and reclaim unreachable files on retry."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
