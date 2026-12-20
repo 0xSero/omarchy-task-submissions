@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/retire.sh", "/app/desktop.py"]
+
+[metadata]
+track = "benchmark"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["slack", "desktop-entry", "bash", "upgrade"]
+source = "https://github.com/omacom/omarchy/pull/18788"
+difficulty_explanation = "A secondary action can look like the old main launcher. If desktop indexing fails after restoring a backup, the ownership test no longer matches and a naive retry silently skips the index."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
