@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/assessment.py"]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "ultra-hard"
+tags = ["rubric", "assessment", "validation", "state-machine", "snapshot", "exam"]
+source = "original"
+difficulty_explanation = "Swapping the hard-coded option count for the guide value fixes generation but leaves grading accepting over-awarded criteria and long feedback, leaks answer keys/source data before submission, caps essay length, and stores contest snapshots as mutable references."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
