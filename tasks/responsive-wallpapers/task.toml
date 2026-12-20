@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/catalog.py", "/app/wallpaper.py"]
+
+[metadata]
+track = "benchmark"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["wallpaper", "multi-monitor", "cache", "toml"]
+source = "https://github.com/omacom/omarchy/pull/9312"
+difficulty_explanation = "The selected link, per-output image and contrast cache have different identities. A good crop can still pick up the wrong settings or stale contrast after a theme replaces a file in place."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
