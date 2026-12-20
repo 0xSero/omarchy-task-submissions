@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/app.py"]
+
+[metadata]
+track = "rl"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["egui", "eframe", "music-player", "occlusion", "event-loop", "state"]
+source = "original"
+difficulty_explanation = "Polling playback only in the painted UI pass passes every focused-window test, but the loop stops at track boundaries once the compositor hides the window and eframe runs only logic()."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
