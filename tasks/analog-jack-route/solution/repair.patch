@@ -1,0 +1,350 @@
+diff --git a/bin/omarchy-audio-output-volume b/bin/omarchy-audio-output-volume
+index 4129b8e..1a31135 100755
+--- a/bin/omarchy-audio-output-volume
++++ b/bin/omarchy-audio-output-volume
+@@ -112,4 +112,4 @@ else
+   exit 1
+ fi
+ 
+-omarchy-osd -i "$icon" -p "${percent:-0}"
++omarchy-osd -i "$icon" -p "${percent:-0}" --audio-sink "$sink"
+diff --git a/bin/omarchy-osd b/bin/omarchy-osd
+index 2abee49..e82bf5f 100755
+--- a/bin/omarchy-osd
++++ b/bin/omarchy-osd
+@@ -12,6 +12,7 @@ progress=""
+ progress_text=""
+ max="100"
+ duration=""
++audio_sink=""
+ 
+ while (($#)); do
+   case $1 in
+@@ -19,6 +20,7 @@ while (($#)); do
+     -m|--message) message="${2:-}"; shift 2 ;;
+     -p|--progress) progress="${2:-}"; shift 2 ;;
+     -d|--duration) duration="${2:-}"; shift 2 ;;
++    --audio-sink) audio_sink="${2:-}"; shift 2 ;;
+     -h|--help) omarchy osd --help; exit 0 ;;
+     *) echo "Unknown OSD option: $1" >&2; exit 1 ;;
+   esac
+@@ -33,9 +35,9 @@ json_safe() {
+   [[ $1 != *[\"\\]* && $1 != *[[:cntrl:]]* ]]
+ }
+ 
+-if json_safe "$icon" && json_safe "$message" && json_safe "$progress" && json_safe "$progress_text" && json_safe "$max" && json_safe "$duration"; then
+-  payload=$(printf '{"icon":"%s","message":"%s","value":"%s","progressText":"%s","max":"%s","duration":"%s"}' \
+-    "$icon" "$message" "$progress" "$progress_text" "$max" "$duration")
++if json_safe "$icon" && json_safe "$message" && json_safe "$progress" && json_safe "$progress_text" && json_safe "$max" && json_safe "$duration" && json_safe "$audio_sink"; then
++  payload=$(printf '{"icon":"%s","message":"%s","value":"%s","progressText":"%s","max":"%s","duration":"%s","audioSink":"%s"}' \
++    "$icon" "$message" "$progress" "$progress_text" "$max" "$duration" "$audio_sink")
+ else
+   payload=$(jq -cn \
+     --arg icon "$icon" \
+@@ -44,7 +46,8 @@ else
+     --arg progressText "$progress_text" \
+     --arg max "$max" \
+     --arg duration "$duration" \
+-    '{icon:$icon,message:$message,value:$value,progressText:$progressText,max:$max,duration:$duration}')
++    --arg audioSink "$audio_sink" \
++    '{icon:$icon,message:$message,value:$value,progressText:$progressText,max:$max,duration:$duration,audioSink:$audioSink}')
+ fi
+ 
+ omarchy-shell -q osd show "$payload"
+diff --git a/shell/AudioNodesModel.js b/shell/AudioNodesModel.js
+index c139e48..e6afaf5 100644
+--- a/shell/AudioNodesModel.js
++++ b/shell/AudioNodesModel.js
+@@ -86,11 +86,42 @@ function parseWpctlVolume(text) {
+   return { volume: parseFloat(match[1]), muted: !!match[2] }
+ }
+ 
++// pactl reports active_port as a name, not a copy of the matching port.
++function parseSinkPorts(text) {
++  const ports = Object.create(null)
++  let sinks
++  try {
++    sinks = JSON.parse(text)
++  } catch (error) {
++    return ports
++  }
++  if (!Array.isArray(sinks)) return ports
++
++  for (const sink of sinks) {
++    if (!sink || typeof sink.name !== "string" ||
++        typeof sink.active_port !== "string" || !Array.isArray(sink.ports)) continue
++    const port = sink.ports.find(p => p && p.name === sink.active_port)
++    if (!port) continue
++
++    const type = String(port.type || "").toLowerCase()
++    const name = String(port.name || "").toLowerCase()
++    const identity = type + " " + name
++    const headphones = /headphone|headset/.test(identity)
++    const speakers = /speaker|line[- _]?out/.test(identity) || type === "line"
++    ports[sink.name] = {
++      headphones: headphones || (speakers ? false : undefined),
++      label: sink.ports.length > 1 && typeof port.description === "string" ? port.description : ""
++    }
++  }
++  return ports
++}
++
+ if (typeof module !== "undefined") {
+   module.exports = {
+     isShellLevelMeter: isShellLevelMeter,
+     parsePlatformAudio: parsePlatformAudio,
+     platformHidesNode: platformHidesNode,
+-    parseWpctlVolume: parseWpctlVolume
++    parseWpctlVolume: parseWpctlVolume,
++    parseSinkPorts: parseSinkPorts
+   }
+ }
+diff --git a/shell/AudioPanel.qml b/shell/AudioPanel.qml
+index 0669e32..55d09ba 100644
+--- a/shell/AudioPanel.qml
++++ b/shell/AudioPanel.qml
+@@ -8,10 +8,9 @@ Item {
+   property bool outputMuted: false
+ 
+   function outputIcon(volume) {
+-    if (!volumeSink || !volumeSink.audio) return ""
+-    if (Model.isHeadphones(volumeSink)) return "󰋋"
+-    if (outputMuted) return ""
++    if (!volumeSink || !volumeSink.audio || outputMuted) return ""
+     var v = volume === undefined ? outputVolume : volume
++    if (v > 0 && Model.isHeadphones(volumeSink, UntypedInput.portFor(volumeSink))) return "󰋋"
+     if (v >= 0.67) return ""
+     if (v >= 0.34) return ""
+     if (v > 0) return ""
+@@ -19,10 +18,10 @@ Item {
+   }
+ 
+   function outputRows() {
+-    return sinks.map(node => ({
+-      name: node.name,
+-      label: Model.nodeLabel(node),
+-      glyph: Model.sinkGlyph(node)
+-    }))
++    return sinks.map(node => {
++      const port = UntypedInput.portFor(node)
++      return { name: node.name, label: Model.sinkLabel(node, port),
++               glyph: Model.sinkGlyph(node, port) }
++    })
+   }
+ }
+diff --git a/shell/Osd.qml b/shell/Osd.qml
+index 753a162..0a40dd3 100644
+--- a/shell/Osd.qml
++++ b/shell/Osd.qml
+@@ -1,5 +1,6 @@
+ import QtQuick
+ import "OsdModel.js" as Model
++import "PanelModel.js" as AudioModel
+ 
+ Item {
+   property var defaultSink: null
+@@ -8,9 +9,13 @@ Item {
+ 
+   function show(payload) {
+     const p = JSON.parse(payload)
++    const sink = p.audioSink
++      ? (sinks.find(node => node.name === p.audioSink) || { name: p.audioSink })
++      : defaultSink
++    const headphones = AudioModel.isHeadphones(sink, UntypedInput.portFor(sink))
+     state = Model.stateForShow(p.icon || "", p.message || "",
+       p.value === undefined ? "" : String(p.value),
+       p.max === undefined ? "100" : String(p.max),
+-      p.progressText || "", p.duration === undefined ? "1200" : String(p.duration))
++      p.progressText || "", p.duration === undefined ? "1200" : String(p.duration), null, headphones)
+   }
+ }
+diff --git a/shell/OsdModel.js b/shell/OsdModel.js
+index cd80fcb..95b3d69 100644
+--- a/shell/OsdModel.js
++++ b/shell/OsdModel.js
+@@ -6,9 +6,10 @@ function clamp(value, min, max) {
+ // column to it so the bar keeps its place as the icon changes.
+ var widestIcon = ""
+ 
+-function iconFor(name, percent) {
++function iconFor(name, percent, headphones) {
+   var n = String(name || "").toLowerCase()
+   if (n === "volume-muted" || n === "volume-mute" || n === "muted" || n === "mute") return ""
++  if (headphones && percent > 0 && /^volume(?:-(low|medium|high))?$/.test(n)) return "󰋋"
+   if (n === "volume-low") return ""
+   if (n === "volume-medium") return ""
+   if (n === "volume-high" || n === "volume") return ""
+@@ -41,7 +42,7 @@ function iconFor(name, percent) {
+ 
+ // fmt(value) writes the percentage in the display language; QML passes
+ // I18n.formatNumber, and without it the digits stay as they are.
+-function stateForShow(iconName, rawMessage, rawValue, rawMax, rawProgressText, rawDuration, fmt) {
++function stateForShow(iconName, rawMessage, rawValue, rawMax, rawProgressText, rawDuration, fmt, headphones) {
+   var number = typeof fmt === "function" ? fmt : function(v) { return String(v) }
+   var maxValue = Math.max(1, parseInt(rawMax || "100", 10))
+   var parsedValue = parseInt(rawValue || "0", 10)
+@@ -56,7 +57,7 @@ function stateForShow(iconName, rawMessage, rawValue, rawMax, rawProgressText, r
+     hasProgress: hasProgress,
+     value: value,
+     message: String(rawMessage || (hasProgress ? (rawProgressText || number(percent) + "%") : "")),
+-    icon: iconFor(iconName, percent),
++    icon: iconFor(iconName, percent, hasProgress && headphones),
+     duration: isNaN(parsedDuration) ? 1200 : Math.max(0, parsedDuration)
+   }
+ }
+diff --git a/shell/PanelModel.js b/shell/PanelModel.js
+index 7b0fe57..cadaa25 100644
+--- a/shell/PanelModel.js
++++ b/shell/PanelModel.js
+@@ -97,7 +97,14 @@ function nodeLabel(node, tr) {
+   return friendlyDeviceLabel(node.description || p["node.description"] || node.name || t("audio.unknownDevice", "Unknown"))
+ }
+ 
+-function isHeadphones(node) {
++function sinkLabel(node, port, tr) {
++  const label = nodeLabel(node, tr)
++  if (!port || !port.label || label.toLowerCase().includes(port.label.toLowerCase())) return label
++  return label + " · " + port.label
++}
++
++function isHeadphones(node, port) {
++  if (port && port.headphones !== undefined) return port.headphones
+   if (!node) return false
+   var p = nodeProps(node)
+   var blob = String([
+@@ -114,9 +121,10 @@ function isHeadphones(node) {
+     || blob.indexOf("airpod") !== -1
+ }
+ 
+-function sinkGlyph(node) {
++function sinkGlyph(node, port) {
+   if (!node) return "󰓃"
+-  if (isHeadphones(node)) return "󰋋"
++  if (isHeadphones(node, port)) return "󰋋"
++  if (port && port.headphones === false) return "󰓃"
+   var p = nodeProps(node)
+   var blob = String([
+     node.name, node.description, node.nickname,
+@@ -296,6 +304,7 @@ if (typeof module !== "undefined") {
+     friendlyDeviceLabel: friendlyDeviceLabel,
+     nodeProps: nodeProps,
+     nodeLabel: nodeLabel,
++    sinkLabel: sinkLabel,
+     isHeadphones: isHeadphones,
+     sinkGlyph: sinkGlyph,
+     sourceGlyph: sourceGlyph,
+diff --git a/shell/UntypedInput.qml b/shell/UntypedInput.qml
+index cdcb4c7..37b1044 100644
+--- a/shell/UntypedInput.qml
++++ b/shell/UntypedInput.qml
+@@ -31,21 +31,29 @@ Singleton {
+   property var pendingVolume: null
+   property var pendingMute: null
+ 
+-  // pactl subscribe is started again when it ends, unless it keeps ending at
+-  // once (no pipewire-pulse), which would only respawn it forever.
++  // Keep one connection for the audio daemon even when there is no virtual input.
++  property var ports: Object.create(null)
++  property int connectionGeneration: 0
++  property int snapshotGeneration: -1
++  property bool snapshotPending: false
+   property real subscribedAt: 0
+   property int quickExits: 0
+ 
+   onNodeIdChanged: reset()
+-  Component.onCompleted: reset()
++  Component.onCompleted: {
++    reset()
++    events.running = true
++  }
++
++  function portFor(node) {
++    return node ? ports[node.name] : undefined
++  }
+ 
+   function reset() {
+     generation++
+     known = false
+     pendingVolume = null
+     pendingMute = null
+-    quickExits = 0
+-    events.running = nodeId >= 0
+     refresh()
+   }
+ 
+@@ -122,31 +130,65 @@ Singleton {
+     }
+   }
+ 
+-  // The volume keys, the mute key and other apps change the node too. pactl
+-  // translates its events, so they are read in the C locale. setpriv ends it
+-  // if the shell crashes or is killed.
++  // pactl localizes event lines. Keep the stream in the C locale and tie its
++  // lifetime to Quickshell, including when Quickshell is killed.
+   Process {
+     id: events
+     command: ["setpriv", "--pdeathsig", "TERM", "pactl", "subscribe"]
+     environment: ({ LC_ALL: "C" })
+-    onRunningChanged: if (running) root.subscribedAt = Date.now()
++    onStarted: {
++      root.subscribedAt = Date.now()
++      routeRefresh.restart()
++      root.refresh()
++    }
+     onExited: {
++      root.connectionGeneration++
++      root.ports = Object.create(null)
++      root.snapshotPending = false
++      routeRefresh.stop()
++      snapshot.running = false
+       root.quickExits = Date.now() - root.subscribedAt < 1000 ? root.quickExits + 1 : 0
+-      if (root.nodeId >= 0 && root.quickExits < 5) resubscribe.start()
++      resubscribe.interval = Math.min(60000, 1000 * Math.pow(2, Math.max(0, root.quickExits - 3)))
++      resubscribe.start()
+     }
+     stdout: SplitParser {
+       onRead: function(line) {
+-        if (String(line).indexOf(" on source #") !== -1) root.refresh()
++        if (line.indexOf(" on source #") !== -1) root.refresh()
++        if (/ on (sink|card) #/.test(line)) routeRefresh.restart()
+       }
+     }
+   }
+ 
+   Timer {
+     id: resubscribe
+-    interval: 2000
+-    onTriggered: if (root.nodeId >= 0 && !events.running) {
+-      events.running = true
+-      root.refresh()
++    onTriggered: events.running = true
++  }
++
++  Timer {
++    id: routeRefresh
++    interval: 120
++    onTriggered: {
++      if (snapshot.running) {
++        root.snapshotPending = true
++      } else if (events.running) {
++        root.snapshotGeneration = root.connectionGeneration
++        snapshot.running = true
++      }
++    }
++  }
++
++  Process {
++    id: snapshot
++    command: ["pactl", "--format=json", "list", "sinks"]
++    environment: ({ LC_ALL: "C" })
++    stdout: StdioCollector { id: snapshotOutput }
++    onExited: function(code) {
++      if (events.running && root.snapshotGeneration === root.connectionGeneration)
++        root.ports = code === 0 ? Model.parseSinkPorts(snapshotOutput.text) : Object.create(null)
++      if (root.snapshotPending) {
++        root.snapshotPending = false
++        routeRefresh.restart()
++      }
+     }
+   }
+ 

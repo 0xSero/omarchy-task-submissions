@@ -1,0 +1,4 @@
+#!/bin/bash
+set -euo pipefail
+[[ ${1:-} == -q ]] && shift
+exec quickshell ipc --path /app/shell.qml call -- "$@"

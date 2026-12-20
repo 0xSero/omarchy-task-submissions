@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+"""Connect one pactl or wpctl invocation to the fixture daemon."""
+import json
+import os
+from pathlib import Path
+import socket
+import sys
+
+with socket.socket(socket.AF_UNIX) as client:
+    client.connect(os.environ["FIXTURE_AUDIO_SOCKET"])
+    command = [Path(sys.argv[0]).name, *sys.argv[1:]]
+    client.sendall((json.dumps(command) + "\n").encode())
+    with client.makefile() as reply:
+        for line in reply:
+            code, text = json.loads(line)
+            if code:
+                sys.exit(code)
+            print(text, end="", flush=True)

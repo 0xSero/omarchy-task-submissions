@@ -1,0 +1,2 @@
+#!/bin/bash
+exec pactl get-volume-target
