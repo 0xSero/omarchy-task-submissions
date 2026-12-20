@@ -1,0 +1,11 @@
+--------------------------------------------
+   Hyprland Crash Report
+--------------------------------------------
+Hyprland 0.56.2 built from branch main
+Signal 11 (SIGSEGV) during startup after loading /app/home/.config/hypr/hyprland.lua
+Configured cursor env: XCURSOR_THEME=catppuccin-mocha-mauve-cursors XCURSOR_SIZE=24
+
+Backtrace:
+  #0  cairo_image_surface_get_stride () from /usr/lib/libcairo.so.2
+  #1  CursorManager::setCursorFromName(std::string const&, int) ()
+  #2  Omarchy startup cursor initialization -> UWSM fell back to safe mode

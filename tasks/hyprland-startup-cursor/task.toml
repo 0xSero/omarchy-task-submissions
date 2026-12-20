@@ -1,0 +1,24 @@
+schema_version = "1.4"
+artifacts = [
+  "/app/home/.config/hypr/hyprland.lua",
+  "/app/home/.config/hypr/envs.lua",
+  "/app/home/.config/hypr/monitors.lua",
+  "/app/home/.config/hypr/looknfeel.lua",
+  "/app/home/.config/hypr/autostart.lua",
+]
+
+[metadata]
+track = "benchmark"
+category = "desktop-dev"
+difficulty = "medium"
+tags = ["omarchy", "hyprland", "lua", "cursor", "safe-mode", "config-reload"]
+source = "https://github.com/omacom/omarchy/issues/16319"
+difficulty_explanation = "The crash report points at cursor rendering while a custom cursor theme is configured, tempting agents to swap XCURSOR_THEME to Adwaita (which still crashes). Pre-populating package.loaded before bootstrap.lua is wiped on reload, and disabling default.hypr.omarchy breaks the shell bar and autostart."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
