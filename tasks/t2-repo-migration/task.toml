@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/migrate.py"]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "hard"
+tags = ["pacman", "migration", "symlinks", "rollback"]
+source = "https://github.com/omacom/omarchy/pull/21281"
+difficulty_explanation = "Following Includes and checking that the old header vanished is not enough. A section can extend across files, repeated aliases matter to the effective configuration, and a rejected reload must not strand a partial migration. Package providers must survive the same upgrade."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
