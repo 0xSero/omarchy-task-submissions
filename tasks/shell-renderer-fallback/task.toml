@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/launch.sh", "/app/observe.py"]
+
+[metadata]
+track = "rl"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["bash", "subprocess", "qt", "rendering", "recovery"]
+source = "https://github.com/omacom/omarchy/pull/10855"
+difficulty_explanation = "Searching the entire crash log misattributes failures after a re-exec. The observer has to separate generations, preserve live output without hanging on inherited writers, and carry both signal and graphics evidence into a bounded restart policy."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
