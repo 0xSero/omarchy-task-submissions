@@ -1,0 +1,7 @@
+#!/bin/bash
+set -eu
+# BUG: Starts gnome-keyring-daemon without unlocking an encrypted default keyring.
+if [ "${1:-}" != "" ]; then
+  export HOME="$1"
+fi
+gnome-keyring-daemon --start --daemonize --components=secrets >/dev/null 2>&1 || true
