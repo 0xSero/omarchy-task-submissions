@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/prepare-update"]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "medium"
+tags = ["limine", "snapper", "boot-maintenance", "state-reconciliation"]
+source = "original"
+difficulty_explanation = "The final snapshot count looks healthy even when rotation failed at its peak. Dropping every missing image masks the stale registration but also drops targets on unavailable volumes."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60

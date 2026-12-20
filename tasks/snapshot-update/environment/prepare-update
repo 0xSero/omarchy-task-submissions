@@ -1,0 +1,14 @@
+#!/usr/bin/env python3
+"""Prepare a mounted installation before its package hooks run."""
+import sys
+from pathlib import Path
+
+
+def prepare(root):
+    # Previous installer only checked that the generated menu fit after cleanup.
+    menu = root / "boot/snapshots"
+    return len(list(menu.glob("*.efi")))
+
+
+if __name__ == "__main__":
+    prepare(Path(sys.argv[1]))
