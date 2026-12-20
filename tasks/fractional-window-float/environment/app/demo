@@ -1,0 +1,7 @@
+#!/bin/bash
+set -euo pipefail
+state=$(mktemp -d)
+trap 'rm -rf "$state"' EXIT
+export OMARCHY_PATH=/app XDG_STATE_HOME="$state"
+printf 'mode\twindow\tx\ty\twidth\theight\tfloated\tcentered\tfullscreen\n'
+lua /app/repro/run.lua /app/repro/sample.lua
