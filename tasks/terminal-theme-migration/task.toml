@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/themes.py", "/app/settings.py"]
+
+[metadata]
+track = "benchmark"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["theme", "migration", "toml", "dotfiles"]
+source = "https://github.com/omacom/omarchy/pull/6812"
+difficulty_explanation = "A global success stamp strands one tool on failure. Retrying both undoes manual choices, and replacing a path atomically can silently detach a managed dotfile."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
