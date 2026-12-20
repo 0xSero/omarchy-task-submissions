@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/windows.py", "/app/compose.py"]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "hard"
+tags = ["windows-vm", "aarch64", "kvm", "compose", "migration"]
+source = "https://github.com/omacom/omarchy/pull/20648"
+difficulty_explanation = "Opening the menu and fixing new installs leaves old Arm profiles with an x86-only clock option. Reuse must distinguish foreign disks from stale arguments, handle both Compose environment forms and preserve quoted user options without rewriting healthy profiles."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
