@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/compose.py"]
+
+[metadata]
+track = "benchmark"
+category = "security-net"
+difficulty = "hard"
+tags = ["api-composition", "middleware-order", "session-revocation", "authorization", "rate-limiting", "error-handling"]
+source = "original"
+difficulty_explanation = "Adding a role check to the admin handler or keying the limiter on the bearer token fixes the visible symptom, but the expired and revoked tokens still pass because the composition root reads the session record directly instead of verifying it, and the custom unhandled handler still leaks the exception text."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
