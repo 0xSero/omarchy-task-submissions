@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/scene.py", "/app/picker.py"]
+
+[metadata]
+track = "rl"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["hyprland", "screenshot", "slurp", "scratchpad", "keyboard-navigation", "geometry"]
+source = "https://github.com/omacom/omarchy/issues/17263"
+difficulty_explanation = "An output may expose two workspaces at once. A newly visible tile can change which parts of several other tiles win hit testing. A cycle that jumps to a center or even a grid of probes silently skips a thin selectable strip or repeatedly lands on its neighbor."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
