@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/policy.py", "/app/hook.py"]
+
+[metadata]
+track = "benchmark"
+category = "sysops"
+difficulty = "hard"
+tags = ["hibernation", "swap", "fstab", "migration", "ownership"]
+source = "https://github.com/omacom/omarchy/pull/22995"
+difficulty_explanation = "Changing fstab alone can leave a machine unable to hibernate. The conversion must recover from partial installs, and a resume hook in a new process must distinguish its own activation from one an operator started, even at the same path."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
