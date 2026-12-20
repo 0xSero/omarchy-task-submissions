@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/policy.py", "/app/upgrade.py"]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "hard"
+tags = ["logind", "drop-ins", "migration", "clamshell", "power-management"]
+source = "https://github.com/omacom/omarchy/pull/20325"
+difficulty_explanation = "Ignoring all lid events fixes dock resets but loses battery suspend. A correct upgrade must reconcile masked and reordered settings with a running session that may acknowledge a reload without applying it, then survive wake holdoff and partial tile loss."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
