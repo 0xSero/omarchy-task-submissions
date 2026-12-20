@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/scan.sh", "/app/publish.py"]
+
+[metadata]
+track = "benchmark"
+category = "plugins-apps"
+difficulty = "hard"
+tags = ["plugins", "stream-framing", "bash", "atomic-publication"]
+source = "https://github.com/omacom/omarchy/pull/17283"
+difficulty_explanation = "A complete empty scan must remove all widgets, but an interrupted scan may have the same valid prefix. Atomic publication alone does not prevent an older scan from replacing a newer one."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
