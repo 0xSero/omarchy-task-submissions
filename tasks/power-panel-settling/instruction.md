@@ -1,0 +1,10 @@
+My Omarchy bar claims a weak USB-C charger is filling the battery while the battery drains. Showing the battery's own direction immediately instead makes a good charger look broken right after I plug in. Rebuilding the bar on a second monitor changes the answer. Picking Performance here must not change my unplugged preset.
+
+Repair /app/supply.py and /app/panel.py in this headless model of the shell. Run python /app/demo.py: after plugging in at 1005, the rebuilt panel should switch to discharging at 1035 without waiting for another UPower event, then save performance under ac.
+
+The public API is Supply(clock, on_battery, device, save), supply.update(on_battery, device), Panel(supply, render), panel.read(), panel.choose(profile) and panel.close(). Use the supplied monotonic clock and the existing model.view(device, draining, fresh) rules for mode, icon and time. Samples are complete snapshots, not patches. A device is None or a dict like demo.py; leave inputs alone.
+
+- A new supply starts settled. On unplug, show discharge immediately even if the device still reports charging. For the first 30 seconds after a plug-in, ignore a stale discharging state. From second 30 onward show actual discharge even on AC. A missing pack has no reading.
+- Rate-based charge-limit detection needs 90 seconds from plug-in. Explicit pending/full states still work immediately. Gauge changes, duplicate notifications, battery removal, panel rebuilds and gaps with no panels are not plug transitions. Unplugging cancels both deadlines; a new connection starts fresh.
+- Each panel renders the initial frame once and then only changed frames, at the instant of change, including when time alone changes the answer. Closed panels receive nothing. Independent supplies can share a clock. Reading is side-effect free. No polling or wall time: only the two grace deadlines of the current connection may wake the shell, at most once each per supply, not per display. Clock.call_at returns a cancellable alarm.
+- A choice calls save(slot, profile) once, using 'battery' when on_battery is true and 'ac' otherwise, independent of the frame. Nothing else should write a preset.

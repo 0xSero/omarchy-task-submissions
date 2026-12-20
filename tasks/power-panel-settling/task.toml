@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/panel.py", "/app/supply.py"]
+
+[metadata]
+track = "rl"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["upower", "multi-monitor", "event-loop", "profiles"]
+source = "https://github.com/omacom/omarchy/pull/13016"
+difficulty_explanation = "Battery direction and charge-rate freshness have different deadlines. A panel-local timer loses elapsed time on reload; using the displayed state to save a profile corrupts the unplugged preset."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
