@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/upgrade.py", "/app/receipts.py"]
+
+[metadata]
+track = "benchmark"
+category = "sysops"
+difficulty = "hard"
+tags = ["podman", "data-migration", "rollback", "idempotency"]
+source = "https://github.com/omacom/omarchy/pull/11032"
+difficulty_explanation = "The first Podman start may accept writes even when it raises. A safe rollback becomes data loss at that boundary, and checking a name or a receipt once cannot justify retiring the old engine."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
