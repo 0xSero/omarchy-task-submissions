@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/outputs.py", "/app/guard.py"]
+
+[metadata]
+track = "rl"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["quickshell", "hotplug", "lock-state", "asynchronous-events"]
+source = "https://github.com/omacom/omarchy/pull/17896"
+difficulty_explanation = "A healthy IPC reply says nothing about stale surfaces. A delayed lock probe or recovery can finish after a second disconnect and incorrectly authorize or consume the next incident."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
