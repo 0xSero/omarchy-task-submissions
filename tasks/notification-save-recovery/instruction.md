@@ -1,0 +1,5 @@
+After the notifications state directory was briefly unwritable, Omarchy showed my new notifications and Do Not Disturb choice normally. The state files stayed old, though, and after restarting the shell the new history and quiet setting were gone. Keeping the shell open after storage recovered did not always help.
+
+Fix notification persistence in the headless reproduction under `/app`. When storage becomes writable, the next normal save opportunity must persist the latest in-memory state, including an unchanged payload whose earlier write failed. Recover each store independently so a failing history write does not prevent live notifications or Do Not Disturb from saving.
+
+Keep the current in-memory rows and setting during recovery, even if a file still holds an older snapshot or disappeared. If another notification arrives before recovery finishes, that update has to survive too. Keep normal startup restoration, transient notification handling, atomic private writes, and prompt shutdown when the directory is still failing. Log write failures and avoid continuously retrying a broken store in the background.

@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/notification/Persistence.qml"]
+
+[metadata]
+track = "rl"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["omarchy", "quickshell", "notifications", "qml", "persistence", "async"]
+source = "https://github.com/omacom/omarchy/issues/23214"
+difficulty_explanation = "A transient write failure can leave a plausible in-memory state and a cache that suppresses retries of the same bytes. Replaying stale disk state or saving only one of the three stores causes loss on restart."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 100
