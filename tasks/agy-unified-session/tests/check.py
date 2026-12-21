@@ -31,13 +31,14 @@ if args[:1] != ["lookup"]:
 kv = dict(zip(args[1::2], args[2::2]))
 if kv.get("service") != "gemini":
     sys.exit(1)
-value = {
-    "antigravity-unified": config.get("unified_keyring"),
-    "antigravity": config.get("legacy_keyring"),
-}.get(kv.get("username"))
+value, rc = {
+    "antigravity-unified": (config.get("unified_keyring"), config.get("unified_keyring_rc", 0)),
+    "antigravity": (config.get("legacy_keyring"), config.get("legacy_keyring_rc", 0)),
+}.get(kv.get("username"), (None, 1))
 if not value:
     sys.exit(1)
 print(value)
+sys.exit(rc)
 '''
 
 FAKE_AGY = STUB + '''
@@ -92,7 +93,11 @@ if config.get("usage_fail"):
     print(json.dumps({"error": "upstream diagnostic SECRET_ACCESS_STDOUT"}))
     print("callback diagnostic SECRET_REFRESH_STDERR", file=sys.stderr)
     sys.exit(1)
+if config.get("usage_bad_utf8"):
+    sys.stdout.buffer.write(bytes.fromhex("fffe0a"))
+    sys.exit(0)
 print(config["usage"])
+sys.exit(config.get("usage_rc", 0))
 '''
 
 FAKE_PROVIDER = STUB + '''
@@ -120,13 +125,18 @@ def filtered_path(tmp, missing):
     return os.pathsep.join(paths)
 
 
-def make_env(tmp, *, unified_file=None, legacy_file=None, missing=None, **config):
+def make_env(tmp, *, unified_file=None, legacy_file=None, dir_stores=(), missing=None, **config):
     case = Path(tempfile.mkdtemp(dir=tmp))
     home = case / "home"
     home.mkdir()
     for suffix, raw in (("-unified", unified_file), ("", legacy_file)):
-        if raw is not None:
-            path = home / ".gemini" / "antigravity-cli" / ("antigravity-oauth-token" + suffix)
+        path = home / ".gemini" / "antigravity-cli" / ("antigravity-oauth-token" + suffix)
+        if suffix in dir_stores:
+            path.mkdir(parents=True, exist_ok=True)
+        elif isinstance(raw, bytes):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(raw)
+        elif raw is not None:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(raw)
 
@@ -186,6 +196,13 @@ def test_account_add(tmp):
                 if flags:
                     event = "@@omarchy fail" if fail else "@@omarchy status"
                     assert event in proc.stdout, (alias, event, proc.stdout)
+                    if not fail:
+                        assert "@@omarchy fail" not in proc.stdout, (alias, proc.stdout)
+
+    env, stubs = make_env(tmp, missing="agy")
+    proc = run_add(env, "--events", "agy")
+    assert proc.returncode > 0 and "@@omarchy fail" in proc.stdout, proc
+    assert not read_calls(stubs), read_calls(stubs)
 
     for arg, expected in (
         ("muse", ["muse", "login"]),
@@ -200,8 +217,8 @@ def test_account_add(tmp):
         assert read_calls(stubs) == [expected], (arg, read_calls(stubs))
 
     env, stubs = make_env(tmp, provider_fail=True)
-    proc = run_add(env, "muse")
-    assert proc.returncode > 0, proc
+    proc = run_add(env, "--events", "muse")
+    assert proc.returncode > 0 and "@@omarchy fail" in proc.stdout, proc
     assert read_calls(stubs) == [["muse", "login"]], read_calls(stubs)
 
     env, stubs = make_env(tmp)
@@ -229,6 +246,8 @@ def run_usage(env, stubs, status, *, account=None, available=True):
     if status == "error":
         assert isinstance(out["message"], str) and out["message"].strip(), out
         assert "limits" not in out, out
+        for raw_marker in ("upstream diagnostic", "callback diagnostic", "not-json"):
+            assert raw_marker not in proc.stdout + proc.stderr, (raw_marker, out)
     return out
 
 
@@ -287,15 +306,19 @@ def test_sessions(tmp):
     check_ok(tmp, "reported@example.test", "Business", unified_keyring=UNIFIED_KEY, response={
         "account": "reported@example.test", "tier": "Business",
         "limits": [{"window": "weekly", "used_percent": 42}, {"window": "5h", "used_percent": 8}],
+        "token": "SECRET_ACCESS_USAGE_TOKEN",
         "access_token": "SECRET_ACCESS_USAGE", "refresh_token": "SECRET_REFRESH_USAGE",
     })
     check_ok(tmp, "reported@example.test", "Pro", unified_file=UNIFIED_FILE,
              response={"account": "reported@example.test", "limits": []})
+    check_ok(tmp, "file@example.test", "Pro", unified_file=UNIFIED_FILE,
+             response={"account": "", "tier": ""})
 
     for bad in ("{broken", "{}", '{"expires_in": 60}', '[]', '{"token":"  "}'):
         check_ok(tmp, "old-file@example.test", "Starter", unified_file=bad, legacy_file=LEGACY_FILE)
         check_ok(tmp, "cli@example.test", "", unified_file=bad, status_stdout=SIGNED_IN)
         check_ok(tmp, "file@example.test", "Pro", unified_keyring=bad, unified_file=UNIFIED_FILE)
+        check_ok(tmp, "old-file@example.test", "Starter", legacy_keyring=bad, legacy_file=LEGACY_FILE)
     for key, value in (("token", "SECRET_ACCESS_ONLY"), ("access_token", "SECRET_ACCESS_ONLY"),
                        ("refresh_token", "SECRET_REFRESH_ONLY"), ("user_tier", "Team"),
                        ("id_token_email", "only@example.test")):
@@ -305,6 +328,13 @@ def test_sessions(tmp):
     check_ok(tmp, "file@example.test", "Pro", unified_file=UNIFIED_FILE, missing="secret-tool")
     check_ok(tmp, "cli@example.test", "", status_stdout=SIGNED_IN, missing="secret-tool")
     check_ok(tmp, "old-key@example.test", "LegacyTier", status_stdout=SIGNED_IN, status_rc=1, **legacy)
+    check_ok(tmp, "file@example.test", "Pro", unified_keyring=UNIFIED_KEY, unified_keyring_rc=1,
+             unified_file=UNIFIED_FILE)
+    check_ok(tmp, "old-file@example.test", "Starter", legacy_keyring=LEGACY_KEY, legacy_keyring_rc=1,
+             legacy_file=LEGACY_FILE)
+    check_ok(tmp, "old-file@example.test", "Starter", dir_stores=("-unified",), legacy_file=LEGACY_FILE)
+    check_ok(tmp, "old-file@example.test", "Starter", unified_file=b"\xff\xfe", legacy_file=LEGACY_FILE)
+    check_ok(tmp, "cli@example.test", "", unified_file=b"\xff\xfe", status_stdout=SIGNED_IN)
 
 
 def test_signed_out(tmp):
@@ -314,6 +344,8 @@ def test_signed_out(tmp):
         {"status_stdout": "Signed in as invalid"},
         {"status_stdout": "Signed in as stale@example.test", "status_rc": 1},
         {"unified_keyring": "{}", "legacy_file": "{broken"},
+        {"unified_keyring": UNIFIED_KEY, "unified_keyring_rc": 1},
+        {"dir_stores": ("-unified",), "legacy_file": b"\xff\xfe"},
         {"missing": "agy"},
     ):
         env, stubs = make_env(tmp, usage='{"limits":[]}', **stores)
@@ -323,7 +355,9 @@ def test_signed_out(tmp):
 def test_usage_errors(tmp):
     for options in (
         {"usage_fail": True},
+        {"usage": '{"limits":[]}', "usage_rc": 1},
         {"usage": "not-json SECRET_ACCESS_BAD_JSON"},
+        {"usage_bad_utf8": True},
         {"usage": "[]"},
         {"usage": "null"},
         {"missing": "agy"},
