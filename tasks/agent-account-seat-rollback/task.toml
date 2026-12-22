@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/omarchy-agent-account-state"]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "hard"
+tags = ["accounts", "credentials", "rollback", "keyring", "locks", "python"]
+source = "https://github.com/omacom/omarchy/blob/7701b5b501794bee6d318a442febeb8c72290d0d/bin/omarchy-agent-account-state"
+difficulty_explanation = "When the primary home is signed out, switching to a secondary account skips rollback in both failure branches, duplicating single-use Claude refresh tokens or Gemini keyring entries and letting settle() silently flip seated while a holder process runs. Naive fixes hit a non-reentrant LockDirs deadlock on Claude, leave oauthAccount or keyring slots dirty, delete non-auth keys from ~/.claude.json, fix only one failure branch, or mask the original write error when clearing the keyring."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 90
