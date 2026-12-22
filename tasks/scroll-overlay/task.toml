@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/layout.py", "/app/panel.py"]
+
+[metadata]
+track = "rl"
+category = "composed"
+difficulty = "hard"
+tags = ["omasnap", "scroll-capture", "fractional-scale", "hit-testing", "frame-callbacks"]
+source = "https://github.com/omacom/omasnap/issues/269"
+difficulty_explanation = "Moving the counter above the selection can cover the controls. A logical gap can disappear at rasterization, and queuing a clean overlay does not change the image the compositor is still showing."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
