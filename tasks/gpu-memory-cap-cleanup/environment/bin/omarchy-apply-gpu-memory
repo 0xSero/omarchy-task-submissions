@@ -1,0 +1,60 @@
+#!/bin/bash
+
+# omarchy:summary=Let an integrated AMD or Intel GPU map all of RAM but 8 GiB from the next boot
+# omarchy:requires-sudo=true
+# omarchy:hidden=true
+
+set -euo pipefail
+
+drop_in="${OMARCHY_AMD_GPU_MEMORY_CONF:-/etc/limine-entry-tool.d/amd-gpu-memory.conf}"
+pci_devices_path="${OMARCHY_PCI_DEVICES_PATH:-/sys/bus/pci/devices}"
+meminfo="${OMARCHY_MEMINFO:-/proc/meminfo}"
+reserve_kib=$(( 8 * 1024 * 1024 ))
+
+amd_apu() {
+  local label
+
+  for label in "$1"/hwmon/hwmon*/in1_label; do
+    [[ $(< "$label") == "vddnb" ]] && return 0
+  done
+  return 1
+}
+
+unified_gpu() {
+  local device vendor unified=false
+
+  shopt -s nullglob
+  for device in "$pci_devices_path"/*; do
+    [[ -r $device/class && -r $device/vendor ]] || continue
+    [[ $(< "$device/class") == 0x03* ]] || continue
+    vendor=$(< "$device/vendor")
+    if [[ $vendor == "0x1002" ]]; then
+      amd_apu "$device" || return 1
+      unified=true
+    elif [[ $vendor == "0x8086" && ${device##*/} == "0000:00:02.0" && $(basename "$(readlink -f "$device/driver")") == "xe" ]]; then
+      unified=true
+    fi
+  done
+  [[ $unified == "true" ]]
+}
+
+unified_gpu || exit 0
+
+total_kib=$(awk '$1 == "MemTotal:" { print $2 }' "$meminfo")
+page_kib=$(( $(getconf PAGESIZE) / 1024 ))
+pages=$(( (total_kib - reserve_kib) / page_kib ))
+
+if (( pages <= total_kib / 2 / page_kib )); then
+  exit 0
+fi
+
+cmdline() {
+  OMARCHY_BOOT_LIMINE_DROPINS=$(dirname "$drop_in") omarchy-boot-cmdline "$1" "$(basename "$drop_in" .conf)" "${@:2}"
+}
+
+if [[ $(cmdline get) == "ttm.pages_limit=$pages" ]]; then
+  echo "The GPU can already map $(( pages * page_kib / 1024 / 1024 )) GiB"
+else
+  cmdline set "ttm.pages_limit=$pages"
+  echo "Letting the GPU map $(( pages * page_kib / 1024 / 1024 )) GiB from the next boot"
+fi

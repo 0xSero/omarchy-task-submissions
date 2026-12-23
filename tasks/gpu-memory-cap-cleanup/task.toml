@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/bin/omarchy-apply-gpu-memory", "/app/bin/omarchy-boot-cmdline"]
+
+[metadata]
+track = "rl"
+category = "composed"
+difficulty = "hard"
+tags = ["gpu-memory", "ttm", "limine", "systemd-boot", "pci-sysfs", "shell"]
+source = "https://github.com/omacom/omarchy/blob/1b8b9018f1e6548152ef5d8648d8862ecd29a472/bin/omarchy-apply-gpu-memory"
+difficulty_explanation = "Interacts across PCI sysfs classification, bootloader drop-in lifecycle, and multi-backend cmdline inspection. Rejecting NVIDIA/discrete GPUs without removing stale drop-ins leaves ttm.pages_limit active after hardware changes; checking only one bootloader backend in omarchy-boot-cmdline get misses desynced Limine/systemd-boot drop-ins; matching vendor IDs without display class 0x03* falsely rejects APU boxes with non-display PCI functions."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60

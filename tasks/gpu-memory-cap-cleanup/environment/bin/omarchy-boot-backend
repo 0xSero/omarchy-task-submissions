@@ -1,0 +1,16 @@
+#!/bin/bash
+set -euo pipefail
+
+# Synthetic bootloader backend query stub for offline testing.
+# OMARCHY_BOOT_BACKENDS accepts space- or newline-separated backend names
+# (e.g. "limine", "systemd-boot", "limine systemd-boot", or "none").
+if [[ ${1:-} == "--managed" ]]; then
+  raw="${OMARCHY_BOOT_BACKENDS:-limine}"
+  for b in $raw; do
+    printf '%s\n' "$b"
+  done
+  exit 0
+fi
+
+echo "Usage: omarchy-boot-backend --managed" >&2
+exit 2
