@@ -1,0 +1,23 @@
+#!/bin/bash
+set -euo pipefail
+
+connection() {
+  local route
+  route=$(ip route get 1.1.1.1) || return 1
+  [[ $route =~ dev[[:space:]]+([^[:space:]]+) ]] || return 1
+  nmcli -g GENERAL.TYPE,GENERAL.CON-UUID device show "${BASH_REMATCH[1]}" | tail -n1
+}
+
+if [[ ${1:-} == switch ]]; then
+  omarchy-apply-timezone "$5"
+  omarchy-clock-refresh
+  exit 0
+fi
+
+profile=$(connection) || exit 0
+current=$(timedatectl show -p Timezone --value)
+zone=$(omarchy-geo-timezone) || exit 0
+[[ $zone != "$current" ]] || exit 0
+here=$(TZ="$current" date -d "@$OMARCHY_EPOCH" +%H:%M)
+there=$(TZ="$zone" date -d "@$OMARCHY_EPOCH" +%H:%M)
+omarchy-timezone-offer "$profile" "$current" "$zone" "$here" "$there"

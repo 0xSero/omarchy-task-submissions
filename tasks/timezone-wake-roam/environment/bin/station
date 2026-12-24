@@ -1,0 +1,48 @@
+#!/bin/bash
+# Synthetic desktop tools. Only the fixture touches the station directory.
+set -eu
+cd "$STATION"
+case ${0##*/} in
+  ip)
+    [[ $# == 3 && $1 == route && $2 == get ]] || exit 2
+    case $3 in
+      1.1.1.1) family=4 ;;
+      2606:4700:4700::1111) family=6 ;;
+      *) exit 2 ;;
+    esac
+    [[ -s "route$family" ]] || exit 1
+    cat "route$family" ;;
+  nmcli)
+    [[ $# == 5 && $1 == -g && $2 == GENERAL.TYPE,GENERAL.CON-UUID && $3 == device && $4 == show ]] || exit 2
+    cat "link-$5" ;;
+  timedatectl)
+    case "$*" in
+      "show -p Timezone --value") cat current ;;
+      list-timezones) cat zones ;;
+      *) exit 2 ;;
+    esac ;;
+  omarchy-geo-timezone)
+    printf 'lookup %s\n' "$#" >> events
+    [[ $# == 0 ]] || exit 2
+    if [[ -n ${GATE:-} ]]; then
+      printf 'lookup\n' > "$GATE/ready"
+      read -r _ < "$GATE/continue"
+    fi
+    [[ -n ${GUESS:-} ]] || exit 1
+    printf '%s\n' "$GUESS" ;;
+  omarchy-timezone-offer)
+    [[ $# == 5 ]] || exit 2
+    if [[ -e fail-offer ]]; then echo rejected >> events; exit 1; fi
+    id=$(mktemp -d "$STATION/card.XXXXXXXXXX")
+    printf 'offer %s %s %s %s %s %s\n' "${id##*/}" "$@" >> events
+    printf '%s\n' "${id##*/}" ;;
+  omarchy-apply-timezone)
+    [[ $# == 1 ]] || exit 2
+    printf 'apply %s\n' "$1" >> events
+    [[ ! -e fail-apply ]] || exit 1
+    printf '%s\n' "$1" > current ;;
+  omarchy-clock-refresh)
+    [[ $# == 0 ]] || exit 2
+    echo refresh >> events ;;
+  *) exit 2 ;;
+esac
