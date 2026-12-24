@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/shortcuts.py"]
+
+[metadata]
+track = "rl"
+category = "composed"
+difficulty = "hard"
+tags = ["omarchy", "hyprland", "global-shortcuts", "inotify", "event-loop", "python"]
+source = "https://github.com/omacom/omarchy/pull/24224"
+difficulty_explanation = "After a package swap the old directory watch can be perfectly valid on the wrong inode. Retrying a read alone can miss the next edit. A blanket debounce can either unregister live keys during a partial write or indefinitely postpone an intentional removal."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
