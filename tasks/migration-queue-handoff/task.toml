@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/bin/omarchy-migrate", "/app/migrations/1786643346.sh"]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "hard"
+tags = ["bash", "omarchy-update", "migrations", "chromium", "pty", "file-descriptors"]
+source = "https://github.com/omacom/omarchy/pull/6837"
+difficulty_explanation = "A migration can eat the next queue entry. Returning stdin to a real terminal still leaves an invisible confirmation, a stale view of browser preferences and premature completion markers. Declines, package waits and a fully drained queue have different effects on the caller and the login reminder."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60

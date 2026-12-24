@@ -1,0 +1,2 @@
+#!/bin/bash
+printf 'Dismissed %s\n' "$1"
