@@ -220,6 +220,9 @@ for fd in map(int, os.listdir("/proc/self/fd")):
         self.step("1900000000.sh", 'echo menu >> "$HOME/log"')
         # A browser start or exit can occur at exactly the end of a real edit.
         self.tool("copy-url-prefs", '''
+if [[ $1 == repair ]]; then
+  printf '%s\\n' "$2" >> "$HOME/attempts"
+fi
 /app/bin/copy-url-prefs "$@"
 if [[ $1 == repair ]]; then
   printf 'edit %s\\n' "$2" >> "$HOME/log"
@@ -267,6 +270,37 @@ if [[ $1 == repair ]]; then
             self.assertEqual(pref.with_name(BACKUP).read_bytes(), originals[pref])
         self.assertEqual(clean.read_bytes(), originals[clean])
         self.assertFalse(clean.with_name(BACKUP).exists())
+
+    def test_sibling_profile_becomes_clean_during_the_first_edit(self):
+        # Whichever profile is repaired first, the browser flushes a current
+        # binding for its sibling. A second repair would target a healthy file.
+        self.browser_queue('''
+if [[ -f $HOME/flushed ]]; then
+  for path in "$HOME"/.config/chromium/*/Preferences; do
+    if [[ $path != "$2" ]]; then mv "$HOME/flushed" "$path"; fi
+  done
+fi''')
+        prefs = [self.profile(self.chromium, name=name) for name in ("Default", "Profile 1")]
+        originals = {p: p.read_bytes() for p in prefs}
+        flushed = b'{"copy-url": "mine", "updated": true}'
+        (self.home / "flushed").write_bytes(flushed)
+        status = interactive(self.env, [])
+        if status == 1:
+            # A conservative implementation may defer after detecting the change.
+            self.marked()
+            self.invoke()
+        else:
+            self.assertEqual(status, 0)
+        self.assertTrue((self.home / "attempts").is_file())
+        attempts = (self.home / "attempts").read_text().splitlines()
+        self.assertEqual(len(attempts), 1)
+        edited = Path(attempts[0])
+        self.assertIn(edited, prefs)
+        self.assert_repaired(edited)
+        self.assertEqual(edited.with_name(BACKUP).read_bytes(), originals[edited])
+        sibling = next(p for p in prefs if p != edited)
+        self.assertEqual(sibling.read_bytes(), flushed)
+        self.assertFalse(sibling.with_name(BACKUP).exists())
 
     def test_dangling_lock_decline_then_headless_yes_is_not_consent(self):
         self.browser_queue()

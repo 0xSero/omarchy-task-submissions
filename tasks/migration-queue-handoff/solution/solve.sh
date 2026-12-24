@@ -47,6 +47,11 @@ cat > migrations/1786643346.sh <<'REPAIR'
 roots=("$HOME/.config/chromium" "$HOME/.config/google-chrome"
        "$HOME/.config/BraveSoftware/Brave-Browser")
 
+is_open() {
+  local root=$1
+  [[ -L $root/SingletonLock || -e $root/SingletonLock || -S $root/SingletonSocket ]]
+}
+
 scan() {
   local root profile pref affected
   pending=()
@@ -63,7 +68,7 @@ scan() {
         affected=1
       fi
     done
-    if (( affected )) && [[ -L $root/SingletonLock || -e $root/SingletonLock || -S $root/SingletonSocket ]]; then
+    if (( affected )) && is_open "$root"; then
       blocked=1
     fi
   done
@@ -75,7 +80,12 @@ while (( blocked )); do
   scan
 done
 for pref in "${pending[@]}"; do
-  copy-url-prefs repair "$pref"
+  # A browser can finish writing another profile while the previous edit runs.
+  [[ -f $pref ]] || continue
+  if copy-url-prefs needs "$pref"; then
+    if is_open "${pref%/*/*}"; then exit 1; fi
+    copy-url-prefs repair "$pref"
+  fi
 done
 
 # The browser may have started and exited entirely inside the write window.
