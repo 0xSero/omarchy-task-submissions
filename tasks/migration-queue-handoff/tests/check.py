@@ -106,7 +106,7 @@ exit 17
         return path.read_text().splitlines() if path.exists() else []
 
     def marked(self, *expected):
-        names = sorted(p.name for p in self.state.iterdir() if p.is_file()) if self.state.exists() else []
+        names = sorted(p.name for p in self.state.glob("*.sh") if p.is_file()) if self.state.exists() else []
         self.assertEqual(names, sorted(expected))
 
     def test_pending_before_and_after_apply(self):
@@ -128,6 +128,16 @@ exit 17
         self.assertEqual(self.invoke(1, "--pending").stdout, "")
         self.invoke()
         self.assertEqual(self.log(), ["first"] + ["dismiss <Omarchy Migrations>"] * 2)
+
+    def test_query_and_run_agree_on_visible_filename_order(self):
+        self.step(".paused.sh", "exit 91")
+        for name in ("9.sh", "10.sh", "2 beta.sh"):
+            self.step(name, f'echo "{name}" >> "$HOME/log"')
+        expected = ["10.sh", "2 beta.sh", "9.sh"]
+        self.assertEqual(self.invoke(0, "--pending").stdout.splitlines(), expected)
+        self.invoke()
+        self.assertEqual(self.log(), [*expected, "dismiss <Omarchy Migrations>"])
+        self.marked(*expected)
 
     def test_pipe_shared_between_children_but_never_with_queue(self):
         self.step("200.sh", r'''[[ -f "$OMARCHY_MIGRATION_STATE/100.sh" ]]
@@ -168,18 +178,19 @@ for fd in map(int, os.listdir("/proc/self/fd")):
         self.step("20-package.sh", '''echo try >> "$HOME/log"
 [[ -f "$HOME/settings" ]] || exit 75''')
         self.step("30.sh", 'echo later >> "$HOME/log"')
-        p = self.invoke()
-        self.assertRegex(
-            p.stdout + "\n" + p.stderr,
-            r'(?im)(defer|wait|retry).*20-package\.sh|20-package\.sh.*(defer|wait|retry)',
-        )
-        self.marked("10.sh")
-        self.assertEqual(self.log(), ["first", "try"])
-        self.assertEqual(self.invoke(0, "--pending").stdout, "20-package.sh\n30.sh\n")
+        for attempt in (1, 2):
+            p = self.invoke()
+            self.assertRegex(
+                p.stdout + "\n" + p.stderr,
+                r'(?im)(defer|wait|retry).*20-package\.sh|20-package\.sh.*(defer|wait|retry)',
+            )
+            self.marked("10.sh")
+            self.assertEqual(self.log(), ["first"] + ["try"] * attempt)
+            self.assertEqual(self.invoke(0, "--pending").stdout, "20-package.sh\n30.sh\n")
         (self.home / "settings").touch()
         self.invoke()
         self.marked("10.sh", "20-package.sh", "30.sh")
-        self.assertEqual(self.log(), ["first", "try", "try", "later", "dismiss <Omarchy Migrations>"])
+        self.assertEqual(self.log(), ["first", "try", "try", "try", "later", "dismiss <Omarchy Migrations>"])
 
     def test_real_failure_propagates_with_default_state(self):
         del self.env["OMARCHY_MIGRATION_STATE"]
@@ -225,12 +236,14 @@ if [[ $1 == repair ]]; then
         self.browser_queue()
         stale = self.profile(self.brave)
         healthy = self.profile(self.chrome, "mine")
+        hidden = self.profile(self.chrome, name=".deleted-profile")
         before = healthy.read_bytes()
         (self.chrome / "SingletonLock").touch()
         (self.brave / "SingletonSocket").touch()  # a stale regular file isn't a socket
         self.invoke()
         self.assert_repaired(stale)
         self.assertEqual(healthy.read_bytes(), before)
+        self.assertEqual(json.loads(hidden.read_text())["copy-url"], "retired")
         self.assertFalse(healthy.with_name(BACKUP).exists())
 
     def test_multiple_profiles_in_one_browser(self):
@@ -286,6 +299,51 @@ if [[ $1 == repair ]]; then
         self.assertCountEqual(self.log()[:-2], [f"edit {other}", f"edit {late}"])
         for pref in (other, late):
             self.assertEqual(json.loads(pref.read_text())["copy-url"], "pinned")
+
+    def test_another_open_browser_becomes_affected_while_waiting(self):
+        self.browser_queue()
+        first = self.profile(self.chrome)
+        other = self.profile(self.chromium, "mine")
+        lock = self.chrome / "SingletonLock"
+        lock.touch()
+        (self.chromium / "SingletonLock").touch()
+
+        def close_first():
+            self.assertEqual(self.log(), [])
+            lock.unlink()
+            self.profile(self.chromium, "retired")
+            return b"y"
+
+        # Yes cleared the original blocker. The other browser is now stale
+        # and still running, so the whole batch must wait for another answer.
+        self.assertEqual(interactive(self.env, [close_first, lambda: b"n"]), 1)
+        self.marked()
+        self.assertEqual(self.log(), [])
+        for pref in (first, other):
+            self.assertEqual(json.loads(pref.read_text())["copy-url"], "retired")
+            self.assertFalse(pref.with_name(BACKUP).exists())
+
+    def test_only_the_backup_exists_until_browser_exit(self):
+        self.browser_queue()
+        pref = self.chrome / "Profile 1/Preferences"
+        pref.parent.mkdir(parents=True)
+        backup = pref.with_name(BACKUP)
+        backup.write_bytes(b"first backup")
+        lock = self.chrome / "SingletonLock"
+        lock.touch()
+        self.invoke(1)
+        self.marked()
+        self.assertEqual(self.log(), [])
+
+        def flush_on_exit():
+            self.assertFalse(pref.exists())
+            self.profile(self.chrome)
+            lock.unlink()
+            return b"y"
+
+        self.assertEqual(interactive(self.env, [flush_on_exit]), 0)
+        self.assert_repaired(pref)
+        self.assertEqual(backup.read_bytes(), b"first backup")
 
     def test_open_socket_on_previously_repaired_root(self):
         self.browser_queue()

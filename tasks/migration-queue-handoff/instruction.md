@@ -26,10 +26,11 @@ name via `PATH`. The package, home directory and migration state may all have sp
 ### `/app/migrations/1786643346.sh`
 
 The three browser roots are in the script. A root needs attention if any
-immediate profile has stale `Preferences` or a previous repair backup beside
-that file. A backup means the repair might still be undone by a running
-browser. Keep backups. A root is open if `SingletonLock` exists (even a
-dangling symlink) or `SingletonSocket` is a Unix socket.
+immediate, visible profile has stale `Preferences` or a previous repair
+backup. A backup counts even while `Preferences` is missing. A running
+browser can write the old settings back on exit. Keep backups. A root is
+open if `SingletonLock` exists (even a dangling symlink) or `SingletonSocket`
+is a Unix socket.
 
 * Before writing anything, while any affected root is open, ask the user
   to close it with the supplied `gum confirm "..."`. The prompt must be

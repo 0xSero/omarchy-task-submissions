@@ -48,14 +48,15 @@ roots=("$HOME/.config/chromium" "$HOME/.config/google-chrome"
        "$HOME/.config/BraveSoftware/Brave-Browser")
 
 scan() {
-  local root pref affected
+  local root profile pref affected
   pending=()
   blocked=0
   for root in "${roots[@]}"; do
     affected=0
-    for pref in "$root"/*/Preferences; do
-      [[ -f $pref ]] || continue
-      if copy-url-prefs needs "$pref"; then
+    for profile in "$root"/*; do
+      [[ -d $profile ]] || continue
+      pref=$profile/Preferences
+      if [[ -f $pref ]] && copy-url-prefs needs "$pref"; then
         pending+=("$pref")
         affected=1
       elif [[ -f $pref.omarchy-copy-url-repair.bak ]]; then
