@@ -250,6 +250,7 @@ class Wake(unittest.TestCase):
     def test_click_after_roam_manual_change_or_zone_removal(self):
         self.invoke()
         card = self.card()
+        self.invoke(guess="Mars/Olympus")
         self.put("route6", "2606:4700:4700::1111 dev tailscale0")
         self.click(card)
         self.connect(profile=B)
@@ -261,6 +262,24 @@ class Wake(unittest.TestCase):
         self.put("zones", HOME)
         self.click(card)
         self.assert_quiet()
+        # All those skips leave the original card available for an explicit retry.
+        self.put("zones", "\n".join(ZONES))
+        self.click(card)
+        self.assertEqual(self.events("apply"), [["apply", EAST]])
+        self.assertEqual(self.events("refresh"), [["refresh"]])
+
+    def test_new_login_forgets_both_the_card_and_suppression(self):
+        self.invoke()
+        old = self.card()
+        runtime = self.station / "next login"
+        runtime.mkdir()
+        self.env["XDG_RUNTIME_DIR"] = str(runtime)
+        self.click(old)
+        self.assert_quiet()
+        self.invoke()
+        self.assertEqual(len(self.events("offer")), 2)
+        self.assertEqual(self.card()[1:], old[1:])
+        self.assertNotEqual(self.card()[0], old[0])
 
     def test_dst_can_make_times_equal_before_a_click(self):
         self.put("current", "Europe/London")
