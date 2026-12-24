@@ -1,0 +1,103 @@
+#!/bin/bash
+
+# omarchy:summary=Returns battery status and charge limit fields for the shell power panel.
+# omarchy:args=[--shell]
+
+set -euo pipefail
+
+shell_output=false
+power_supply_path="${OMARCHY_POWER_SUPPLY_PATH:-/sys/class/power_supply}"
+battery_state_dir="${OMARCHY_BATTERY_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/battery}"
+
+case "${1:-}" in
+  "")
+    ;;
+  --shell)
+    shell_output=true
+    ;;
+  *)
+    echo "Usage: omarchy-battery-status [--shell]" >&2
+    exit 2
+    ;;
+esac
+
+read_sysfs_number() {
+  local value
+  { value=$(<"$1"); } 2>/dev/null || return 1
+  [[ $value =~ ^-?[0-9]+$ ]] || return 1
+  echo "$value"
+}
+
+# BUG 1: picks the first /battery_ entry without checking "power supply: yes".
+battery=$(upower -e 2>/dev/null | grep '/battery_' | head -1 || true)
+[[ -z $battery ]] && exit 0
+battery_info=$(upower -i "$battery" 2>/dev/null) || exit 0
+
+percentage=$(awk '/percentage:/ { gsub(/%/, "", $2); print int($2); exit }' <<<"$battery_info")
+state=$(awk '/state:/ { print $2; exit }' <<<"$battery_info")
+native_path=$(awk '/native-path:/ { print $2; exit }' <<<"$battery_info")
+battery_path="$power_supply_path/$native_path"
+
+upower_threshold_start=$(awk '/charge-start-threshold:/ { gsub(/%/, "", $2); print int($2); exit }' <<<"$battery_info")
+upower_threshold_end=$(awk '/charge-end-threshold:/ { gsub(/%/, "", $2); print int($2); exit }' <<<"$battery_info")
+upower_threshold_enabled=$(awk '/charge-threshold-enabled:/ { print tolower($2); exit }' <<<"$battery_info")
+upower_threshold_supported=$(awk '/charge-threshold-supported:/ { print tolower($2); exit }' <<<"$battery_info")
+
+sysfs_threshold_end=$(read_sysfs_number "$battery_path/charge_control_end_threshold" || true)
+sysfs_threshold_start=$(read_sysfs_number "$battery_path/charge_control_start_threshold" || true)
+
+# BUG 2: trusts upower_threshold_enabled even when sysfs reads 100.
+threshold_end=""
+threshold_start=""
+if [[ $upower_threshold_enabled == "yes" ]]; then
+  threshold_end=${upower_threshold_end:-$sysfs_threshold_end}
+  threshold_start=${upower_threshold_start:-$sysfs_threshold_start}
+elif [[ -n $sysfs_threshold_end ]] && (( sysfs_threshold_end > 0 && sysfs_threshold_end < 100 )); then
+  threshold_end=$sysfs_threshold_end
+  threshold_start=$sysfs_threshold_start
+fi
+
+if [[ $shell_output == "true" ]]; then
+  printf 'percentage\t%s\n' "${percentage:-0}"
+  printf 'state\t%s\n' "${state:-unknown}"
+  printf 'native_path\t%s\n' "${native_path:-}"
+
+  if [[ $upower_threshold_supported == "yes" ]]; then
+    limit_mode="threshold"
+    if command -v busctl >/dev/null 2>&1; then
+      settings_mask=$(busctl get-property org.freedesktop.UPower "$battery" org.freedesktop.UPower.Device ChargeThresholdSettingsSupported 2>/dev/null | awk '{ print $2 }' || echo "0")
+      if [[ $settings_mask == "4" ]]; then
+        limit_mode="firmware"
+      fi
+    fi
+
+    # BUG 3: checks upower_threshold_enabled first (ignores sysfs=100 refusal)
+    # and misses firmware-mode busctl fallback when upower -i omits the field.
+    limit_state="off"
+    if [[ $upower_threshold_enabled == "yes" ]]; then
+      limit_state="on"
+    elif [[ -n $threshold_end ]] && (( threshold_end > 0 && threshold_end < 100 )); then
+      limit_state="on"
+    elif [[ -f $battery_state_dir/top-up-once ]]; then
+      limit_state="once"
+    fi
+
+    limit_end=$upower_threshold_end
+    [[ -n $limit_end ]] || limit_end=$threshold_end
+    if [[ -z $limit_end && $limit_mode == "threshold" ]]; then
+      limit_end=80
+    fi
+
+    printf 'limit_state\t%s\n' "$limit_state"
+    printf 'limit_mode\t%s\n' "$limit_mode"
+    [[ -n $limit_end ]] && printf 'limit_end\t%s\n' "$limit_end"
+    [[ -n $upower_threshold_start ]] && printf 'limit_start\t%s\n' "$upower_threshold_start"
+  fi
+  exit 0
+fi
+
+if [[ -n $threshold_end ]]; then
+  printf '%s%%  ·  Holding at %s%%\n' "${percentage:-0}" "$threshold_end"
+else
+  printf '%s%%\n' "${percentage:-0}"
+fi

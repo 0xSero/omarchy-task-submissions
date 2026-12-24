@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/bin/omarchy-battery-limit", "/app/bin/omarchy-battery-status"]
+
+[metadata]
+track = "rl"
+category = "composed"
+difficulty = "hard"
+tags = ["battery", "upower", "sysfs", "dbus", "state-machine", "shell"]
+source = "https://github.com/omacom/omarchy/blob/e5252f5dfdfe0abde6b2db7c2c2e73cb57831283/bin/omarchy-battery-limit"
+difficulty_explanation = "Spans four interacting bugs across omarchy-battery-limit and omarchy-battery-status: peripheral batteries (PowerSupply=false) poison enumeration; UPower's ChargeThresholdEnabled lies when the kernel driver refuses a write and leaves sysfs charge_control_end_threshold at 100 (yet firmware-only laptops have no sysfs file and must still fall back to UPower); dual-battery laptops can enter a mixed state that toggle must converge cleanly; and mutating top-up-once or notifying the shell before verifying hardware state leaves stale UI and state markers after driver refusal."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
