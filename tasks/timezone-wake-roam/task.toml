@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/bin/omarchy-network-suggest-timezone"]
+
+[metadata]
+track = "rl"
+category = "composed"
+difficulty = "hard"
+tags = ["bash", "networkmanager", "ipv6", "timezones", "notifications", "concurrency"]
+source = "https://github.com/omacom/omarchy/pull/22981"
+difficulty_explanation = "A direct IPv4 route can hide an IPv6 exit node. Two wake checks may finish in reverse order, and the network or the local clock can change again before a click. Correct previews alone cannot keep a stale card from changing the time."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60

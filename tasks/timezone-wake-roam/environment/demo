@@ -1,0 +1,23 @@
+#!/bin/bash
+set -eu
+root=$(mktemp -d)
+trap 'rm -rf "$root"' EXIT
+export XDG_RUNTIME_DIR="$root/user run" STATION="$root/network"
+export OMARCHY_EPOCH=1772953800 GUESS=Asia/Kathmandu
+mkdir -p "$XDG_RUNTIME_DIR" "$STATION"
+cd "$STATION"
+echo '1.1.1.1 via 192.0.2.1 dev wlan0 src 192.0.2.42' > route4
+echo '2606:4700:4700::1111 dev wlan0 metric 600' > route6
+printf 'wifi\n11111111-1111-4111-8111-111111111111\n' > link-wlan0
+echo America/New_York > current
+printf 'America/New_York\nAsia/Kathmandu\n' > zones
+
+echo 'Two checks at wake'
+omarchy-network-suggest-timezone >/dev/null
+omarchy-network-suggest-timezone >/dev/null
+read -r _ id profile from to _ < <(grep -m1 '^offer ' events)
+echo 'Now IPv6 goes over an exit node. Clicking the old card...'
+echo '2606:4700:4700::1111 dev tailscale0' > route6
+omarchy-network-suggest-timezone switch "$id" "$profile" "$from" "$to"
+cat events
+echo "Current zone is $(cat current)"
