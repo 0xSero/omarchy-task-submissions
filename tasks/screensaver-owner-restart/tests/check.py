@@ -196,6 +196,18 @@ class Cookies(unittest.TestCase):
         self.assertEqual(r.inhibit(":1.3", "third", "Video"), 3)
         self.assertEqual(r.rows(), [row("動画", "a\nb"), row("third")])
 
+    def test_draining_the_last_hold_does_not_restart_the_counter(self):
+        r = Registry(40)
+        old = r.inhibit(":1.3", "Browser", "Video")
+        r.release(":1.3", old)
+        current = r.inhibit(":1.3", "Browser", "Video")
+        r.release(":1.3", old)  # a delayed duplicate must not end the new hold
+        self.assertEqual(r.rows(), [row("Browser")])
+        self.assertEqual((old, current), (40, 41))
+        r.owner_changed(":1.3", ":1.3", "")
+        self.assertEqual(r.rows(), [])
+        self.assertEqual(r.inhibit(":1.4", "Next", "Video"), 42)
+
     def test_identical_holds_released_out_of_order(self):
         r = Registry(20)
         app, reason = " Player ", " Video\n"
@@ -348,6 +360,19 @@ class Handoff(unittest.TestCase):
         self.bridge.owner_changed(None)
         self.assertEqual(self.out, [[row("Player")], [row("Player")] * 2, []])
         self.assertFalse(self.bus.active)
+
+    def test_replacement_preserves_order_and_invalidates_a_stale_read(self):
+        before = [row("Player"), row("Browser")]
+        after = list(reversed(before))
+        self.bridge.owner_changed(":1.5")
+        self.bus.pending.pop()[1](before)
+        self.bridge.owner_changed(":1.6")
+        self.bus.change(":1.6", before)
+        self.bus.pending.pop()[1]([])
+        self.assertEqual(self.out, [before])
+        self.bridge.owner_changed(":1.7")
+        self.bus.pending.pop()[1](after)
+        self.assertEqual(self.out, [before, after])
 
 
 if __name__ == "__main__":
