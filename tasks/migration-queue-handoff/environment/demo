@@ -1,0 +1,28 @@
+#!/bin/bash
+set -eu
+root=$(mktemp -d)
+trap 'rm -rf "$root"' EXIT
+export HOME="$root/Demo User" OMARCHY_PATH="$root/package"
+export OMARCHY_MIGRATION_STATE="$HOME/markers"
+export PATH="/app/bin:$PATH"
+browser="$HOME/.config/chromium"
+mkdir -p "$OMARCHY_PATH" "$browser/Profile 1"
+cp -r /app/migrations "$OMARCHY_PATH/"
+printf '%s\n' '{"copy-url":"retired"}' > "$browser/Profile 1/Preferences"
+touch "$browser/SingletonLock"
+
+cat > "$OMARCHY_PATH/migrations/1786643300.sh" <<'STEP'
+IFS= read -r choice
+printf 'Theme choice was <%s>\n' "$choice"
+STEP
+echo 'echo "Refreshed the menu"' > "$OMARCHY_PATH/migrations/1786643399.sh"
+
+echo 'Updating from a pipe with theme choice Nord and an open browser...'
+status=0
+printf 'Nord\n' | omarchy-migrate || status=$?
+echo "Exit $status. Pending:"
+omarchy-migrate --pending || true
+echo 'Closing the browser and retrying...'
+rm "$browser/SingletonLock"
+omarchy-migrate
+cat "$browser/Profile 1/Preferences"

@@ -1,0 +1,5 @@
+#!/bin/bash
+# Only the confirm subcommand is needed in this offline terminal.
+[[ $1 == confirm && -t 0 && -t 2 ]] || exit 2
+printf '%s [y/N] ' "$2" >&2
+IFS= read -r reply && [[ $reply == y ]]

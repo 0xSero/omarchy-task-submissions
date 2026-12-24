@@ -1,0 +1,31 @@
+#!/bin/bash
+set -euo pipefail
+export LC_ALL=C
+state=${OMARCHY_MIGRATION_STATE:-$HOME/.local/state/omarchy/migrations}
+
+pending() {
+  local path
+  for path in "$OMARCHY_PATH"/migrations/*.sh; do
+    [[ -f $path && ! -f $state/${path##*/} ]] || continue
+    printf '%s\n' "${path##*/}"
+  done
+}
+
+case ${1:-} in
+  --pending|--check)
+    names=$(pending)
+    [[ -n $names ]] || exit 1
+    printf '%s\n' "$names"
+    exit ;;
+  '') ;;
+  *) exit 2 ;;
+esac
+
+mkdir -p "$state"
+while IFS= read -r name; do
+  echo "Running migration $name"
+  bash -euo pipefail "$OMARCHY_PATH/migrations/$name"
+  touch "$state/$name"
+done < <(pending)
+
+omarchy-notification-dismiss "Omarchy Migrations" || true
