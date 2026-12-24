@@ -183,16 +183,49 @@ class Session(unittest.TestCase):
         self.d.advance(1)
         self.expect({"audio.raise"}, publish=True)
 
+    def test_retry_is_not_a_confirmation(self):
+        self.start()
+        self.expect(KEYS, publish=True)
+        self.write("menu root\n")
+        self.d.advance(100)
+        shutil.rmtree(self.file.parent)
+        self.d.advance()
+        self.expect(KEYS, wait=250)
+        # The replacement has the same partial contents as the lost file.
+        # They must settle again, even though the retry itself was a timer.
+        self.write("menu root\n")
+        self.d.advance(250)
+        self.expect(KEYS, wait=150)
+        self.d.advance(150)
+        self.expect({"menu.root"}, publish=True)
+
+    def timer_before_notification(self):
+        # A write has landed, but the event loop dispatches the timer first.
+        self.assertIsNotNone(self.d.due)
+        self.d.now, self.d.due = self.d.due, None
+        self.d.service.update("timer")
+
+    def test_timer_sees_a_different_candidate_before_its_event(self):
+        self.start()
+        self.expect(KEYS, publish=True)
+        self.write("menu root\n")
+        self.d.advance(149)
+        self.expect(KEYS, wait=1)
+        self.write("audio raise\n", atomic=True)
+        self.timer_before_notification()
+        self.d.advance(149)
+        self.expect(KEYS, wait=1)
+        self.d.advance(1)
+        self.expect({"audio.raise"}, publish=True)
+
     def test_confirm_reads_again_even_without_a_notification(self):
         self.start()
         self.expect(KEYS, publish=True)
         self.write("")
         self.d.advance(149)
         self.expect(KEYS, wait=1)
-        # A write has landed, but the event loop hasn't delivered the batch yet.
         self.write(NEW)
-        self.d.now, self.d.due = self.d.due, None
-        self.d.service.update("timer")
+        self.timer_before_notification()
         self.d.advance()
         self.expect(NEXT, publish=True)
 
