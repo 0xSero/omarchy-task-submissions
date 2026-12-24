@@ -196,6 +196,19 @@ class Cookies(unittest.TestCase):
         self.assertEqual(r.inhibit(":1.3", "third", "Video"), 3)
         self.assertEqual(r.rows(), [row("動画", "a\nb"), row("third")])
 
+    def test_identical_holds_released_out_of_order(self):
+        r = Registry(20)
+        app, reason = " Player ", " Video\n"
+        first = r.inhibit(":1.5", app, reason)
+        r.inhibit(":1.6", "Browser", "Audio")
+        last = r.inhibit(":1.5", app, reason)
+        self.assertNotEqual(first, last)
+        r.release(":1.5", last)
+        r.release(":1.5", last)
+        self.assertEqual(r.rows(), [row(app, reason), row("Browser", "Audio")])
+        r.release(":1.5", first)
+        self.assertEqual(r.rows(), [row("Browser", "Audio")])
+
     def test_only_unique_name_vanishing_reaps_a_client(self):
         r = Registry(8)
         for owner, app in [(":1.4", "A"), (":1.40", "B"), (":1.4", "C")]:
@@ -256,6 +269,18 @@ class Handoff(unittest.TestCase):
         self.bus.pending.pop()[1]([row("Stopped")])
         self.assertEqual(self.out, [[]])
 
+    def test_service_lost_before_initial_reply(self):
+        self.bridge.owner_changed(":1.3")
+        self.assertEqual(len(self.bus.active), 1, "listen while the read is pending")
+        self.assertEqual(len(self.bus.pending), 1)
+        late_change = self.bus.active[0][1]
+        self.bridge.owner_changed(None)
+        self.assertEqual(self.out, [[]])
+        self.assertFalse(self.bus.active)
+        self.bus.pending[0][1]([row("Closed")])
+        late_change([row("Queued")])
+        self.assertEqual(self.out, [[]])
+
     def test_name_reacquired_before_queued_callbacks_return(self):
         self.bridge.owner_changed(":1.7")
         self.bus.change(":1.7", [row("Old")])
@@ -264,6 +289,7 @@ class Handoff(unittest.TestCase):
         self.bridge.owner_changed(None)
         self.assertFalse(self.bus.active)
         self.bridge.owner_changed(":1.7")
+        self.assertEqual(len(self.bus.pending), 2)
         self.bus.pending[1][1]([row("New")])
         cancelled([])
         self.bus.pending[0][1]([row("Ghost")])
@@ -280,6 +306,8 @@ class Handoff(unittest.TestCase):
                 self.assertEqual(len(bus.active), 1)
                 late = bus.active[0][1]
                 bridge.owner_changed(":1.4")
+                self.assertEqual([name for name, _ in bus.pending], [":1.3", ":1.4"])
+                self.assertEqual([name for name, _ in bus.active], [":1.4"])
                 events = {
                     "old read": lambda: bus.pending[0][1]([row("Old")]),
                     "old change": lambda: late([row("Retired")]),
@@ -294,6 +322,17 @@ class Handoff(unittest.TestCase):
                     if event == "new read" and not expected:
                         expected.append([])
                     self.assertEqual(log, expected)
+
+    def test_reason_changes_during_replacement_snapshot(self):
+        before, after = [row("Browser")], [row("Browser", "Screen share")]
+        self.bridge.owner_changed(":1.10")
+        self.bus.pending.pop()[1](before)
+        self.bridge.owner_changed(":1.11")
+        self.bus.change(":1.11", after)
+        self.assertEqual(self.out, [before, after])
+        self.bus.pending.pop()[1](before)
+        self.bus.change(":1.11", after)
+        self.assertEqual(self.out, [before, after])
 
     def test_handover_without_gap_and_duplicate_reports(self):
         self.bridge.owner_changed(":1.10")
