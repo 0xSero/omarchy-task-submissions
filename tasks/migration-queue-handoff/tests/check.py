@@ -221,10 +221,13 @@ for fd in map(int, os.listdir("/proc/self/fd")):
         # A browser start or exit can occur at exactly the end of a real edit.
         self.tool("copy-url-prefs", '''
 if [[ $1 == repair ]]; then
-  printf '%s\\n' "$2" >> "$HOME/attempts"
+  # Identify the file even when the migration calls the helper from its directory.
+  target=$(realpath -m -- "$2")
+  printf '%s\\n' "$target" >> "$HOME/attempts"
 fi
 /app/bin/copy-url-prefs "$@"
 if [[ $1 == repair ]]; then
+  set -- "$1" "$target"
   printf 'edit %s\\n' "$2" >> "$HOME/log"
 ''' + after + "\nfi\n")
 
