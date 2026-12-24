@@ -233,6 +233,22 @@ if [[ $1 == repair ]]; then
         self.assertEqual(healthy.read_bytes(), before)
         self.assertFalse(healthy.with_name(BACKUP).exists())
 
+    def test_multiple_profiles_in_one_browser(self):
+        self.browser_queue()
+        clean = self.profile(self.chrome, "mine", "Default")
+        first = self.profile(self.chrome, name="Profile 1")
+        second = self.profile(self.chrome, name="Profile 2")
+        originals = {p: p.read_bytes() for p in (clean, first, second)}
+        self.invoke()
+        self.marked(COPY, "1900000000.sh")
+        self.assertCountEqual(self.log()[:-2], [f"edit {first}", f"edit {second}"])
+        self.assertEqual(self.log()[-2:], ["menu", "dismiss <Omarchy Migrations>"])
+        for pref in (first, second):
+            self.assertEqual(json.loads(pref.read_text()), {"copy-url": "pinned", "custom": "✓"})
+            self.assertEqual(pref.with_name(BACKUP).read_bytes(), originals[pref])
+        self.assertEqual(clean.read_bytes(), originals[clean])
+        self.assertFalse(clean.with_name(BACKUP).exists())
+
     def test_dangling_lock_decline_then_headless_yes_is_not_consent(self):
         self.browser_queue()
         pref = self.profile(self.chromium)
