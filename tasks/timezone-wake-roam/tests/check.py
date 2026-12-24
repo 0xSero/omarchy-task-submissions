@@ -288,6 +288,10 @@ class Wake(unittest.TestCase):
             self.invoke(guess="")
         self.assertEqual([event[4] for event in self.events("offer")], [WEST])
         self.assertEqual(len(self.events("lookup")), 4)
+        # Superseding a pending lookup must not revoke a posted offer.
+        self.click(self.card())
+        self.assertEqual(self.events("apply"), [["apply", WEST]])
+        self.assertEqual(self.events("refresh"), [["refresh"]])
 
     def test_pending_check_does_not_block_click(self):
         self.invoke()
