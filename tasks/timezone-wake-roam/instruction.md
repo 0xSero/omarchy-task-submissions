@@ -37,5 +37,6 @@ Only honor an exact match for the live profile's latest card. Recheck
 route eligibility, current zone, target validity and the local times at
 click time. Do not geolocate or post a card. Call `omarchy-apply-timezone
 TO` once if still valid. On success forget just that card and call
-`omarchy-clock-refresh` once. On failure keep it for an explicit retry.
-An old click must never consume a newer card, even for the same zone pair.
+`omarchy-clock-refresh` once. A skipped or failed click leaves it available
+for an explicit retry. An old click must never consume a newer card, even
+for the same zone pair.

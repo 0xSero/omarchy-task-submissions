@@ -6,7 +6,8 @@ import signal
 import subprocess
 import tempfile
 import unittest
-from contextlib import contextmanager
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack, contextmanager
 from datetime import datetime
 from pathlib import Path
 from uuid import UUID
@@ -85,11 +86,9 @@ class Wake(unittest.TestCase):
     def paused_lookup(self, guess=EAST):
         # Only the mock location service knows about the FIFOs. An arriving
         # request is the barrier. Timeouts are just deadlock bounds.
-        gate = self.station / "request"
-        gate.mkdir(exist_ok=True)
+        gate = Path(tempfile.mkdtemp(dir=self.station))
         ready, proceed = gate / "ready", gate / "continue"
         for path in (ready, proceed):
-            path.unlink(missing_ok=True)
             os.mkfifo(path)
         reader = os.open(ready, os.O_RDWR | os.O_NONBLOCK)
         writer = os.open(proceed, os.O_RDWR | os.O_NONBLOCK)
@@ -124,6 +123,8 @@ class Wake(unittest.TestCase):
             self.put("link-" + other, "ethernet\n" + A)
             self.put("route6", "2606:4700:4700::1111 dev " + other)
             self.invoke()
+        self.put("route6", "2606:4700:4700::1111 nodev wlan0")
+        self.invoke()
         self.put("route6", "unreachable 2606:4700:4700::1111 metric 128")
         self.invoke()
         self.connect()
@@ -133,21 +134,40 @@ class Wake(unittest.TestCase):
 
     def test_seeded_local_previews_and_single_stack_profiles(self):
         rng = random.Random(22981)
+        # Generate in a fixed order. The independent CLI invocations can
+        # overlap because each station has its own runtime and event log.
+        samples = []
         for i in range(30):
             profile = str(UUID(int=rng.getrandbits(128)))
             family = ["4", "6", "46"][i % 3]
-            self.connect(f"dev{i}", profile, rng.choice(["wifi", "ethernet"]), family)
+            kind = rng.choice(["wifi", "ethernet"])
             source, target = rng.sample(ZONES, 2)
-            self.put("current", source)
-            self.epoch = rng.randrange(1735689600, 1830297600)
-            self.put("events", "")
-            self.invoke(guess=target)
-            self.assertEqual(self.events("lookup"), [["lookup", "0"]])
-            actual = [event[2:] for event in self.events("offer")]
-            here, there = local(source, self.epoch), local(target, self.epoch)
-            expected = [[profile, source, target, here, there]] if here != there else []
-            self.assertEqual(actual, expected, (i, family, source, target, self.epoch))
-            self.assert_quiet()
+            epoch = rng.randrange(1735689600, 1830297600)
+            samples.append((i, profile, family, kind, source, target, epoch))
+
+        def preview(sample):
+            i, profile, family, kind, source, target, epoch = sample
+            case = Wake()
+            try:
+                case.setUp()
+                case.connect(f"dev{i}", profile, kind, family)
+                case.put("current", source)
+                case.epoch = epoch
+                case.invoke(guess=target)
+                return case.events()
+            finally:
+                case.doCleanups()
+
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            for sample, events in zip(samples, pool.map(preview, samples)):
+                i, profile, family, kind, source, target, epoch = sample
+                here, there = local(source, epoch), local(target, epoch)
+                expected = [["lookup", "0"]]
+                if here != there:
+                    self.assertEqual(len(events), 2, sample)
+                    self.assertEqual(len(events[1]), 7, sample)
+                    expected.append(["offer", events[1][1], profile, source, target, here, there])
+                self.assertEqual(events, expected, sample)
 
     def test_invalid_or_same_wall_time(self):
         for value in ("", "America/New", "Mars/Olympus", "Asia/Singapore", "Asia/Tokyo\nEurope/London",
@@ -248,8 +268,15 @@ class Wake(unittest.TestCase):
         self.invoke(guess="Africa/Abidjan")
         card = self.card()
         self.epoch = 1796083200  # December
+        self.invoke(guess="Africa/Abidjan")
         self.click(card)
         self.assert_quiet()
+        # Neither the equal-time lookup nor the skipped click consumes it.
+        self.epoch = 1814400000  # the following July
+        self.assertEqual(len(self.events("offer")), 1)
+        self.click(card)
+        self.assertEqual(self.events("apply"), [["apply", "Africa/Abidjan"]])
+        self.assertEqual(self.events("refresh"), [["refresh"]])
 
     def test_rejected_offer_and_failed_apply_are_retryable(self):
         self.invoke()
@@ -292,6 +319,17 @@ class Wake(unittest.TestCase):
         self.click(self.card())
         self.assertEqual(self.events("apply"), [["apply", WEST]])
         self.assertEqual(self.events("refresh"), [["refresh"]])
+
+    def test_first_of_three_returns_while_two_newer_lookups_are_pending(self):
+        # Start A, B, C. Complete A, C, B. A has already lost the right
+        # to post even though no other result has arrived yet.
+        with ExitStack() as newer:
+            with self.paused_lookup():
+                newer.enter_context(self.paused_lookup("Asia/Tokyo"))
+                newer.enter_context(self.paused_lookup(WEST))
+            self.assertEqual(self.events(), [["lookup", "0"]] * 3)
+        self.assertEqual([event[2:5] for event in self.events("offer")], [[A, HOME, WEST]])
+        self.assert_quiet()
 
     def test_pending_check_does_not_block_click(self):
         self.invoke()
