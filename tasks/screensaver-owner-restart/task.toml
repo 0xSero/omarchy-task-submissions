@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/registry.py", "/app/bridge.py"]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "hard"
+tags = ["dbus", "quickshell", "python", "gio", "idle-inhibit", "event-ordering"]
+source = "https://github.com/omacom/omarchy/pull/23132"
+difficulty_explanation = "A browser, the session service and a restarting shell all have different lifetimes. Retaining the cookies is only half of the repair. A late snapshot can still erase a live video or resurrect an inhibitor after the owner changed."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
