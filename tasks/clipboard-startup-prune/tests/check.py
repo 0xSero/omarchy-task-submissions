@@ -142,11 +142,17 @@ class Clipboard(unittest.TestCase):
         self.assertEqual(s.writes, [])
         self.assertEqual(len(s.jobs), 1)
         self.assertCountEqual(json.loads(s.jobs[0]), [x, y])
+        s.jobs.clear()
         panel = History(s, 2)
         s.save([x, y])
         s.writes.clear()
         panel.loaded([x, y])
         self.assertEqual(s.writes, [])
+        self.assertEqual(s.jobs, [])
+        panel.clear()
+        self.assertEqual(s.writes, [[]])
+        self.assertEqual(len(s.jobs), 1)
+        self.assertCountEqual(json.loads(s.jobs[0]), [x, y])
 
     def test_publication_precedes_cleanup(self):
         s = self.store
@@ -196,6 +202,20 @@ class Clipboard(unittest.TestCase):
         self.assertTrue(exists(current), "recycled inode, different capture number")
         self.assertTrue(exists(original), "same capture number, different inode")
         self.assertFalse(exists(remove), "a later unrelated capture must not block cleanup")
+
+    def test_partly_completed_batch_after_history_restore(self):
+        s = self.store
+        gone, live, retired = [s.capture(data) for data in (b"A", b"B", b"C")]
+        self.run_job([gone])
+        self.assertFalse(exists(gone))
+        # An older history can reference an image without its capture metadata.
+        # A copied path is plain text and does not keep the corresponding file alive.
+        saved = [{"type": "image", "path": live["path"]}, text(retired["path"])]
+        s.save(saved)
+        self.run_job([gone, live, retired])
+        self.assertTrue(exists(live))
+        self.assertFalse(exists(retired))
+        self.assertEqual(self.disk(), saved)
 
     def test_unknown_history_defers_deletion(self):
         entry = self.store.capture(b"maybe in use")
