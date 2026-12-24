@@ -56,14 +56,16 @@ import json
 import re
 import stat
 import sys
+from contextlib import suppress
 from pathlib import Path
 
-from store import locked
+from store import image_generation, locked
 
 
 def prune(root, entries):
     images = root / "clipboard-images"
-    with locked(images):
+    # The whole cache can disappear before the job opens .lock.
+    with suppress(FileNotFoundError), locked(images):
         try:
             rows = json.loads((root / "clipboard-history.json").read_text())
         except (OSError, ValueError):
@@ -79,7 +81,10 @@ def prune(root, entries):
                 continue
             try:
                 info = path.lstat()
-                if stat.S_ISREG(info.st_mode) and str(info.st_ino) == str(entry.get("inode")):
+                if not stat.S_ISREG(info.st_mode) or str(info.st_ino) != str(entry.get("inode")):
+                    continue
+                gen = image_generation(path)
+                if gen is not None and gen == entry.get("gen"):
                     path.unlink()
             except FileNotFoundError:
                 pass

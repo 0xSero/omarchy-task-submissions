@@ -4,6 +4,7 @@ import copy
 import json
 import os
 import select
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -37,8 +38,9 @@ class Clipboard(unittest.TestCase):
         return json.loads(self.store.history.read_bytes())
 
     def run_job(self, entries):
-        subprocess.run([sys.executable, APP / "prune.py", self.root],
-                       input=json.dumps(entries), text=True, check=True, timeout=5)
+        result = subprocess.run([sys.executable, APP / "prune.py", self.root],
+                                input=json.dumps(entries), text=True, capture_output=True, timeout=5)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_startup_merges_once_and_ignores_late_loads(self):
         s = self.store
@@ -57,7 +59,7 @@ class Clipboard(unittest.TestCase):
             self.assertEqual(s.history.stat().st_ino, original_inode)
             self.assertEqual(self.disk(), saved)
 
-        panel.loaded(self.disk())
+        panel.loaded(saved)
         panel.loaded([text("outdated load callback")])
         expected = [text("one"), text("two"), image, text("one\n")]
         self.assertEqual(panel.rows, expected)
@@ -72,7 +74,7 @@ class Clipboard(unittest.TestCase):
 
     def test_generation_and_recency_are_independent(self):
         s = self.store
-        (s.images / ".gen").write_text("8")
+        (self.root / ".clipboard-gen").write_text("8")
         late = s.capture(b"A")
         fresh = s.capture(b"A")
         panel = History(s, 3)
@@ -176,6 +178,25 @@ class Clipboard(unittest.TestCase):
             self.assertFalse(exists(other))
             self.assertEqual(self.disk(), [keep])
 
+    def test_recycled_inode_and_replaced_file_are_different_captures(self):
+        s = self.store
+        old = s.capture(b"identical pixels")
+        s.capture(b"identical pixels")
+        current = s.capture(b"identical pixels")
+        # Model an allocator reusing the first inode without relying on
+        # the host filesystem to choose a particular number.
+        retired = dict(old, inode=current["inode"])
+        original = s.capture(b"restored from backup")
+        restored = Path(original["path"])
+        replace(restored, restored.read_bytes())
+        self.assertNotEqual(str(restored.stat().st_ino), original["inode"])
+        remove = s.capture(b"safe to retire")
+        s.capture(b"unrelated later capture")
+        self.run_job([retired, original, remove])
+        self.assertTrue(exists(current), "recycled inode, different capture number")
+        self.assertTrue(exists(original), "same capture number, different inode")
+        self.assertFalse(exists(remove), "a later unrelated capture must not block cleanup")
+
     def test_unknown_history_defers_deletion(self):
         entry = self.store.capture(b"maybe in use")
         for raw in [b"{", b"{}", None]:
@@ -186,36 +207,57 @@ class Clipboard(unittest.TestCase):
             self.run_job([entry])
             self.assertTrue(exists(entry))
 
+    def test_cache_cleared_before_detached_job_starts(self):
+        s = self.store
+        retired = s.capture(b"old screenshot")
+        s.save([text("still here")])
+        before = s.history.read_bytes()
+        shutil.rmtree(s.images)
+        self.run_job([retired])
+        self.assertFalse(s.images.exists(), "a late job recreated the cache")
+        self.assertEqual(s.history.read_bytes(), before)
+
     def test_only_retire_owned_regular_images(self):
         s = self.store
         legacy = s.capture(b"old version")
+        payload = Path(legacy["path"]).read_bytes()
         del legacy["inode"]
+        unnumbered = s.capture(b"missing generation")
+        del unnumbered["gen"]
         outside = self.root / ("a" * 64 + ".png")
-        outside.write_bytes(b"outside")
+        outside.write_bytes(payload)
         note = s.images / "notes.png"
-        note.write_bytes(b"not a capture")
+        note.write_bytes(payload)
         link = s.images / ("b" * 64 + ".png")
         link.symlink_to(outside)
         folder = s.images / ("c" * 64 + ".png")
         folder.mkdir()
-        paths = [outside, note, link, folder]
-        entries = [dict(legacy, path=str(p), inode=str(p.lstat().st_ino)) for p in paths]
+        unrelated = [s.images / (stem * 64 + ".png") for stem in ("D", "x")]
+        unrelated.append(folder / ("e" * 64 + ".png"))
+        for path in unrelated:
+            path.write_bytes(payload)
+        # A previously regular file can be replaced by a link to the very
+        # same inode. Following the link would make its identity appear valid.
+        paths = [outside, note, link, folder, *unrelated]
+        entries = [dict(legacy, path=str(p), inode=str(p.stat().st_ino)) for p in paths]
         owned = s.capture(b"owned")
-        self.run_job([legacy, *entries, owned])
+        self.run_job([legacy, unnumbered, *entries, owned])
+        self.assertTrue(exists(unnumbered))
         self.assertFalse(exists(owned))
         self.assertTrue(exists(legacy) and link.is_symlink() and folder.is_dir())
         self.assertTrue(outside.is_file(), "removed a file outside the cache")
-        self.assertTrue(note.is_file(), "removed a non-capture file")
-        self.assertEqual(outside.read_bytes(), b"outside")
-        self.assertEqual(note.read_bytes(), b"not a capture")
+        self.assertEqual(outside.read_bytes(), payload)
+        for path in [note, *unrelated]:
+            self.assertTrue(path.is_file(), path)
+            self.assertEqual(path.read_bytes(), payload)
 
     def test_writer_wins_before_worker_enters_critical_section(self):
         s = self.store
-        first, restored, retired = [s.capture(data) for data in (b"A", b"B", b"C")]
+        first, restored, retired, moved = [s.capture(b) for b in (b"A", b"B", b"C", b"D")]
         # One writer is still committing. A pipe signals the worker's first
         # lock attempt, so the replacement lands after any premature checks.
         with tempfile.TemporaryFile() as batch:
-            batch.write(json.dumps([first, restored, retired]).encode())
+            batch.write(json.dumps([first, restored, retired, moved]).encode())
             batch.seek(0)
             read_fd, write_fd = os.pipe()
             self.addCleanup(os.close, read_fd)
@@ -232,10 +274,14 @@ class Clipboard(unittest.TestCase):
                 self.assertTrue(ready, "worker failed to approach the lock")
                 self.assertEqual(os.read(read_fd, 1), b"L", "worker bypassed capture lock")
                 latest = s.capture_locked(b"A")
+                # Restoring from backup retains the header but changes the inode.
+                image = Path(moved["path"])
+                replace(image, image.read_bytes())
                 replace(s.history, json.dumps([restored]).encode())
             self.assertEqual(proc.wait(timeout=5), 0)
             self.assertNotIn(b"U", os.read(read_fd, 1024), "unlink outside exclusive lock")
-            self.assertTrue(exists(latest), "identity sampled before the lock")
+            self.assertTrue(exists(latest), "the new capture disappeared")
+            self.assertTrue(exists(moved), "identity sampled before the lock")
             self.assertTrue(exists(restored), "history sampled before the lock")
             self.assertFalse(exists(retired), "job skipped an unrelated eviction")
 

@@ -22,6 +22,13 @@ def replace(path, data):
     os.replace(tmp.name, path)
 
 
+def image_generation(path):
+    """Synthetic PNGs carry an eight-byte capture number before the payload."""
+    with path.open("rb") as image:
+        header = image.read(8)
+    return int.from_bytes(header, "big") if len(header) == 8 else None
+
+
 class Store:
     def __init__(self, root):
         self.images = Path(root) / "clipboard-images"
@@ -36,11 +43,12 @@ class Store:
 
     def capture_locked(self, data):
         """The caller holds .lock. Each capture installs a fresh file."""
-        counter = self.images / ".gen"
+        # Clearing just the image cache must not reset the sequence.
+        counter = self.images.parent / ".clipboard-gen"
         gen = int(counter.read_text()) + 1 if counter.exists() else 1
         counter.write_text(str(gen))
         path = self.images / (hashlib.sha256(data).hexdigest() + ".png")
-        replace(path, data)
+        replace(path, gen.to_bytes(8, "big") + data)
         return {"type": "image", "path": str(path), "mime": "image/png",
                 "inode": str(path.stat().st_ino), "gen": gen}
 

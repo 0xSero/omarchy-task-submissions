@@ -31,16 +31,20 @@ capture and storage with real files. The image bytes are synthetic.
 ### Detached worker
 
 `python /app/prune.py STATE_DIR` reads one JSON batch from stdin. It may
-run much later or twice. A capture replaces the file even for identical
-bytes. Its event may still be in transit. A row may also be live again.
+run much later or twice. A capture of identical pixels replaces the file
+at the same path. Its event may still be in transit. A row may also be
+live again, and a filesystem can reuse a previously freed inode.
 
 * Coordinate with capture and save via the same blocking exclusive
   `flock` on `clipboard-images/.lock` (see `store.locked`). Check current
   history and file identity under that lock and hold it through removal.
 * Delete only unreferenced regular files directly in this image directory
-  named with 64 lowercase hex digits and `.png`, with a matching recorded
-  inode. Skip links, missing paths, unrelated files and legacy entries
-  without an inode. Never sweep the directory.
+  named with 64 lowercase hex digits and `.png`. Both the inode and the
+  file's own capture number (`store.image_generation(path)`) must match
+  the retired record's `inode` and `gen`. Skip links, missing paths,
+  unrelated files and legacy records missing either value. Never sweep
+  the directory.
 * If the history file is unavailable, invalid JSON or not a list, leave
-  everything alone. Such skips and already completed jobs are successful.
-  History itself belongs to the shell.
+  everything alone. If the cache directory has disappeared, leave it gone.
+  These skips and already completed jobs are successful. History itself
+  belongs to the shell.

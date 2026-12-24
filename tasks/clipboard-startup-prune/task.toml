@@ -7,7 +7,7 @@ category = "composed"
 difficulty = "hard"
 tags = ["clipboard", "wayland", "python", "file-locking", "concurrency", "cache-eviction"]
 source = "https://github.com/omacom/omarchy/pull/19966"
-difficulty_explanation = "A startup capture can overwrite unseen history. A correct merge can still lose a screenshot when an eviction job runs after the same content has been copied again. History order, capture generations and the identity on disk can all disagree."
+difficulty_explanation = "A startup capture can overwrite unseen history. A correct merge can still lose a screenshot when an eviction job runs after the same content has been copied again. A filesystem can even reuse an old inode. Delivery order, capture generation and the identity on disk can all disagree."
 
 [environment]
 network_mode = "no-network"
