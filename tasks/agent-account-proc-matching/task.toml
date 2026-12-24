@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/omarchy-agent-account-state"]
+
+[metadata]
+track = "rl"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["procfs", "accounts", "processes", "symlinks", "python"]
+source = "https://github.com/omacom/omarchy/blob/7701b5b501794bee6d318a442febeb8c72290d0d/bin/omarchy-agent-account-state"
+difficulty_explanation = "Five interacting procfs matching bugs cause missed sessions and false-positive blockers. Partial fixes such as stripping trailing slashes, normalizing without resolving symlinks or /proc/<pid>/cwd, ignoring empty env vars without fixing cwd resolution, widening args[:2] to args[:4], or matching Path.stem fail real process checks."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 90
