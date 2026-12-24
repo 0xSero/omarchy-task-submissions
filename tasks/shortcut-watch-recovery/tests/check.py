@@ -114,6 +114,20 @@ class Session(unittest.TestCase):
         self.d.advance()
         self.expect(NEXT | {"menu.share"}, publish=True)
 
+    def test_reinstalling_the_same_keys_resets_retries(self):
+        self.d.fast_count = 1
+        self.start()
+        self.expect(KEYS, publish=True)
+        shutil.rmtree(self.file.parent)
+        self.d.advance(250)
+        self.expect(KEYS, wait=2000)
+        self.write(BASE, atomic=True)
+        self.d.advance(2000)
+        self.expect(KEYS)
+        self.file.unlink()
+        self.d.advance()
+        self.expect(KEYS, wait=250)
+
     def test_burst_does_not_spend_or_starve_retries(self):
         self.d.fast_ms, self.d.fast_count, self.d.slow_ms = 31, 2, 79
         self.start()
@@ -158,9 +172,13 @@ class Session(unittest.TestCase):
     def test_confirmation_belongs_to_exact_text(self):
         self.start()
         self.expect(KEYS, publish=True)
-        self.write("menu root\n")
+        self.write("menu root \n")
         self.d.advance(100)
-        self.write("menu root\n# editor is still writing\n")
+        # Same byte count, same names, different contents. The editor is still saving.
+        self.write("menu root\t\n", atomic=True)
+        self.d.advance(100)
+        self.expect(KEYS, wait=50)
+        self.write("menu root\t\n# editor is still writing\n")
         self.d.advance(100)
         self.expect(KEYS, wait=50)
         self.write("menu root\nipc media.next\n")
