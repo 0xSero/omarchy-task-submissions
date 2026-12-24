@@ -131,10 +131,14 @@ exit 17
 
     def test_query_and_run_agree_on_visible_filename_order(self):
         self.step(".paused.sh", "exit 91")
-        for name in ("9.sh", "10.sh", "2 beta.sh"):
-            self.step(name, f'echo "{name}" >> "$HOME/log"')
-        expected = ["10.sh", "2 beta.sh", "9.sh"]
+        for name in ("9.sh", "10.sh", "2 beta.sh", r"2\new.sh"):
+            self.step(name, f'''printf '%s\\n' '{name}' >> "$HOME/log"''')
+        expected = ["10.sh", "2 beta.sh", r"2\new.sh", "9.sh"]
+        # A directory left by an interrupted restore is not a completion marker.
+        directory = self.state / "9.sh"
+        directory.mkdir(parents=True)
         self.assertEqual(self.invoke(0, "--pending").stdout.splitlines(), expected)
+        directory.rmdir()
         self.invoke()
         self.assertEqual(self.log(), [*expected, "dismiss <Omarchy Migrations>"])
         self.marked(*expected)
@@ -237,6 +241,7 @@ if [[ $1 == repair ]]; then
         stale = self.profile(self.brave)
         healthy = self.profile(self.chrome, "mine")
         hidden = self.profile(self.chrome, name=".deleted-profile")
+        archived = self.profile(self.chrome, name="Archives/Default")
         before = healthy.read_bytes()
         (self.chrome / "SingletonLock").touch()
         (self.brave / "SingletonSocket").touch()  # a stale regular file isn't a socket
@@ -244,6 +249,7 @@ if [[ $1 == repair ]]; then
         self.assert_repaired(stale)
         self.assertEqual(healthy.read_bytes(), before)
         self.assertEqual(json.loads(hidden.read_text())["copy-url"], "retired")
+        self.assertEqual(json.loads(archived.read_text())["copy-url"], "retired")
         self.assertFalse(healthy.with_name(BACKUP).exists())
 
     def test_multiple_profiles_in_one_browser(self):
@@ -410,6 +416,31 @@ fi''')
         self.assertEqual(pref.with_name(BACKUP).read_bytes(), before)
         self.assertEqual(json.loads(pref.read_text())["copy-url"], "pinned")
         self.assertEqual(self.log(), [f"edit {pref}"] * 2 + ["menu", "dismiss <Omarchy Migrations>"])
+
+    def test_different_browser_flushes_stale_preferences_during_the_repair(self):
+        self.browser_queue('''
+if [[ -f $HOME/closing ]]; then
+  mv "$HOME/closing" "$HOME/.config/google-chrome/Default/Preferences"
+fi''')
+        first = self.profile(self.chromium)
+        later = self.profile(self.chrome, "mine", "Default")
+        stale = json.dumps({"copy-url": "retired"})
+        (self.home / "closing").write_text(stale)
+        # A streaming scan can find the change in its write pass. A snapshot
+        # must catch it in verification and stop before marking the migration.
+        status = interactive(self.env, [])
+        if status == 1:
+            self.marked()
+            self.assertEqual(self.log(), [f"edit {first}"])
+            self.assertEqual(later.read_text(), stale)
+            self.assertFalse(later.with_name(BACKUP).exists())
+            self.invoke()
+        else:
+            self.assertEqual(status, 0)
+        self.marked(COPY, "1900000000.sh")
+        self.assertEqual(self.log(), [f"edit {first}", f"edit {later}", "menu", "dismiss <Omarchy Migrations>"])
+        self.assertEqual(json.loads(later.read_text())["copy-url"], "pinned")
+        self.assertEqual(later.with_name(BACKUP).read_text(), stale)
 
 
 if __name__ == "__main__":
