@@ -1,0 +1,74 @@
+[
+  {
+    "entries": [
+      {
+        "id": "quill",
+        "startupWMClass": "net.quill.Editor",
+        "name": "Quill"
+      }
+    ],
+    "pins": [
+      "quill"
+    ],
+    "windows": [
+      {
+        "appId": "net.quill.Editor",
+        "address": "0x7",
+        "workspaceId": 2
+      }
+    ],
+    "current": 2,
+    "mode": "cycle"
+  },
+  {
+    "entries": [
+      {
+        "id": "quill",
+        "startupWMClass": "net.quill.Editor",
+        "name": "Quill"
+      },
+      {
+        "id": "net.quill.Editor",
+        "name": "Quill Links",
+        "noDisplay": true
+      }
+    ],
+    "pins": [
+      "quill"
+    ],
+    "windows": [
+      {
+        "appId": "net.quill.Editor",
+        "address": "0x7",
+        "workspaceId": 2
+      }
+    ],
+    "current": 2,
+    "mode": "cycle"
+  },
+  {
+    "entries": [
+      {
+        "id": "other"
+      },
+      {
+        "id": "quill",
+        "startupWMClass": "net.quill.Editor",
+        "name": "Quill"
+      }
+    ],
+    "pins": [
+      "net.quill.Editor.desktop",
+      "quill"
+    ],
+    "windows": [
+      {
+        "appId": "net.quill.Editor",
+        "address": "0x7",
+        "workspaceId": 2
+      }
+    ],
+    "current": 2,
+    "mode": "cycle"
+  }
+]
