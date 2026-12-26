@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/editor.js", "/app/edit.js"]
+
+[metadata]
+track = "rl"
+category = "composed"
+difficulty = "hard"
+tags = ["omarchy", "vscode", "jsonc", "dotfiles", "nodejs", "installer"]
+source = "https://github.com/omacom/omarchy/issues/24130"
+difficulty_explanation = "An edit that looks right in the running editor can still erase a profile on disk. A second writer can undo the first, keys in language overrides can shadow the intended match, and a malformed or aliased second file can be discovered too late. The verifier exercises real files, links and retries."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
