@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/registry.js", "/app/dock.js"]
+
+[metadata]
+track = "benchmark"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["omarchy", "dock", "desktop-entries", "wayland", "javascript", "hot-reload"]
+source = "https://github.com/omacom/omarchy/issues/24635"
+difficulty_explanation = "A deep-link helper wins the desktop ID lookup, then disappears from the visible dock. Fixing only the window lookup leaves old pins split from their windows. Even a correct single snapshot can misroute the next click after a same-size registry rewrite or a change of pin preference."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
