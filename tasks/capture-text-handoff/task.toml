@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/capture.py"]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "hard"
+tags = ["ocr", "clipboard", "concurrency", "process-lifetime", "desktop"]
+source = "https://github.com/omacom/omarchy/issues/17127"
+difficulty_explanation = "The screen must thaw early, but the shortcut must remain exclusive until the last acknowledgement. An early unlock allows a second copy to overtake the first. A persistent busy flag survives a killed process."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
