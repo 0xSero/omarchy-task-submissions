@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/bar-get", "/app/clock.cjs"]
+
+[metadata]
+track = "rl"
+category = "composed"
+difficulty = "hard"
+tags = ["bar", "clock", "jq", "javascript", "event-ordering", "settings"]
+source = "https://github.com/omacom/omarchy/issues/24753"
+difficulty_explanation = "Preserving a custom pattern in the alternate slot loses the real alternate. Remembering it in the process fails on restart. Even a persistent ring can roll back a concurrent edit or collapse a burst of clicks. A separate lookup error can hide the saved value."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60

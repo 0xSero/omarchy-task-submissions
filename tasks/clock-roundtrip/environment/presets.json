@@ -1,0 +1,20 @@
+{
+  "format": [
+    "dddd HH:mm",
+    "dddd h:mm AP",
+    "dddd HH:mm:ss",
+    "dddd h:mm:ss AP",
+    "HH:mm",
+    "h:mm AP",
+    "ddd d MMM HH:mm",
+    "ddd d MMM h:mm AP",
+    "d MMMM 'W'ww yyyy",
+    "yyyy-MM-dd HH:mm"
+  ],
+  "verticalFormat": [
+    "HH\n—\nmm",
+    "h\n—\nmm\nAP",
+    "dd\nMMM\n'W'ww\n''yy",
+    "HH\nmm"
+  ]
+}

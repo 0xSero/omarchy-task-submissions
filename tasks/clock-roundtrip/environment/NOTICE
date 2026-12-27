@@ -1,0 +1,32 @@
+The clock preset lists in presets.json are from Omarchy at
+https://github.com/omacom/omarchy/blob/afdfd703d3ebacf006edbfbf019d8b14fd5004ec/shell/plugins/panels/clock/Model.js
+
+The reproduction combines the layout lookup and clock rotation problems:
+https://github.com/omacom/omarchy/issues/24750
+https://github.com/omacom/omarchy/issues/24753
+
+The headless host, delayed saves, external edits and sample data are
+synthetic. They do not imply an additional defect in the upstream UI.
+
+Omarchy license
+---------------
+Copyright (c) David Heinemeier Hansson
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

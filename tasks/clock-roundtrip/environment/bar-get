@@ -1,0 +1,7 @@
+#!/bin/bash
+# Usage: bash bar-get PROFILE WIDGET OPTION
+set -eu
+jq -er --arg target "$2" --arg key "$3" '
+  first(.bar.layout[]?[]? | select(.id == $target) | .[$key] | values)
+  | if type == "string" then . else tojson end
+' "$1" 2>/dev/null || exit 1

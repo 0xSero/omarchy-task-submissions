@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "bar": {
+    "layout": {
+      "left": ["omarchy.menu"],
+      "center": [
+        {
+          "id": "omarchy.clock",
+          "format": "ddd HH:mm:ss",
+          "formatAlt": "'week' ww",
+          "verticalFormat": "ddd\nHH:mm",
+          "color": "accent"
+        }
+      ],
+      "right": ["omarchy.power"]
+    }
+  }
+}
