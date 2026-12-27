@@ -1,0 +1,17 @@
+schema_version = "1.4"
+artifacts = ["/app/restore.py"]
+
+[metadata]
+track = "rl"
+category = "composed"
+difficulty = "hard"
+tags = ["hyprland", "multi-monitor", "window-groups", "recovery"]
+source = "https://github.com/omacom/omarchy/pull/24200"
+difficulty_explanation = "Persistent empty slots are available but cannot be renumbered over. Moving one tab can move its siblings or swallow the next window. After a refused dispatch the next invocation must distinguish its own partial destination from a user's occupied workspace."
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
