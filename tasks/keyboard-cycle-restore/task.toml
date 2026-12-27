@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/bridge.py"]
+
+[metadata]
+track = "rl"
+category = "composed"
+difficulty = "hard"
+tags = ["keyboard", "hyprland", "fcitx5", "xkb", "session-restore", "rollback"]
+source = "https://github.com/omacom/omarchy/issues/23799"
+difficulty_explanation = "A rotation that fixes shortcuts can change typing order. A stale numeric group can survive the next save, and restoring the default on every reload undoes manual switches. A rejected update can silently leave three stores out of sync."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
