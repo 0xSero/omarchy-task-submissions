@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/panel.cjs", "/app/view.cjs"]
+
+[metadata]
+track = "rl"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["omarchy-shell", "weather", "async-state", "javascript", "time-series"]
+source = "https://github.com/omacom/omarchy/blob/ed8a3fcbf55153568609a9a1c49a40f5f61d9560/shell/plugins/panels/weather/Panel.qml"
+difficulty_explanation = "Rejecting a response for a different city still lets a late response through after A to B to A. A generation check alone still mixes a fresh reading with an older forecast. Even a coherent cache can display yesterday's rows or convert an already rounded value when the bar changes units."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
