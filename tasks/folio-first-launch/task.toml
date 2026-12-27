@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/migrate.py"]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "hard"
+tags = ["folio", "gtk", "bookmarks", "migration", "atomic-publication"]
+source = "https://github.com/omacom/omarchy/pull/21781"
+difficulty_explanation = "The installed package can be newer than an open writer. A preview can go stale without a stat change. A final existence check can still lose a racing first launch, and normalizing stored URIs destroys the first label's spelling."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
