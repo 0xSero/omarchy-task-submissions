@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/layouts.py"]
+
+[metadata]
+track = "benchmark"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["hyprland", "themes", "workspace-layouts", "file-recovery"]
+source = "https://github.com/omacom/omarchy/pull/25080"
+difficulty_explanation = "The same layout file can come from a busy workspace or a deliberate user choice. Switching themes must preserve the latter while dropping the former. An empty saved directory and a missing one require opposite decisions when removing a theme."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
