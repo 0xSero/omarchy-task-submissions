@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/ink.py", "/app/panel.py"]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "hard"
+tags = ["omarchy", "hyprland", "touchscreen", "evdev", "python"]
+source = "original"
+difficulty_explanation = "A finger held through a monitor turn must stop drawing, yet its slot can still supply an unchanged axis for the next finger. Flushing everything loses good input. Replaying everything draws across outputs."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
