@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/desk.py"]
+
+[metadata]
+track = "benchmark"
+category = "desktop-dev"
+difficulty = "medium"
+tags = ["hyprland", "workspaces", "hotplug", "state"]
+source = "original"
+difficulty_explanation = "A manual move onto a fallback looks identical to automatic parking until the dock returns. A surviving connector may now name a different display."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
