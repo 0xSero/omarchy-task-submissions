@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/layout.py", "/app/positions.py"]
+
+[metadata]
+track = "rl"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["hyprland", "multi-monitor", "geometry", "scheduling", "python"]
+source = "https://github.com/omacom/omarchy/blob/27fb4ec57222635fa4357d1002cbb1f844511082/default/hypr/monitor-settings.lua"
+difficulty_explanation = "Matching a saved position to the physical panel still leaves commands that overlap during replay. Sorting by X or parking a single screen breaks on crossed dependencies. Moving every output twice causes unnecessary compositor reconfiguration."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
