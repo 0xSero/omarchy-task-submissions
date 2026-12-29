@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/overrides.py"]
+
+[metadata]
+track = "benchmark"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["omarchy", "toml", "alacritty", "gtk", "dotfiles", "python"]
+source = "https://github.com/omacom/omarchy/issues/24752"
+difficulty_explanation = "Allowing a comment right after the header fixes the first read but can still edit the wrong table or text inside a multiline string. Rebuilding from parsed values loses the user's comments. Validation also has to precede the first write across both files."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
