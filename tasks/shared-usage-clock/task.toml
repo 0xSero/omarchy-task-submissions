@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/panels.mjs", "/app/requests.mjs"]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "hard"
+tags = ["omarchy", "quickshell", "javascript", "multi-monitor", "scheduling"]
+source = "https://github.com/omacom/omarchy/issues/21830"
+difficulty_explanation = "A shared process lock fixes simultaneous startup but leaves reconnects, competing timers and provider-specific retries. Limits-only checks can indefinitely postpone a full scan. A panel can even be replaced inside another panel's render callback."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
