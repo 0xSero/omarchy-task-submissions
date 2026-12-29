@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/gesture.mjs", "/app/geometry.mjs"]
+
+[metadata]
+track = "benchmark"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["omarchy", "folio", "javascript", "selection", "virtualization"]
+source = "original"
+difficulty_explanation = "Correcting the pointer offset alone leaves the origin drifting and Ctrl toggling on every redraw. Keeping old hits breaks shrinking, reflow and file removal. Scanning the entire model gets the right IDs but defeats lazy loading."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
