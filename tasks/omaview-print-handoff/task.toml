@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/panel.py", "/app/print_job.py"]
+
+[metadata]
+track = "rl"
+category = "composed"
+difficulty = "hard"
+tags = ["omaview", "printing", "image-orientation", "asynchronous-io", "python"]
+source = "https://github.com/omacom/omarchy/issues/18592"
+difficulty_explanation = "A format check stops raw WebP, but can still print the next photo. Capturing the path cannot survive an overwrite, and cleaning up as soon as the worker returns can lose the only copy before the spooler opens it."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
