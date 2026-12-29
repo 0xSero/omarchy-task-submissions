@@ -1,0 +1,4 @@
+#!/bin/bash
+# Print the catalog key and any arguments on one line, like the real helper.
+shift || true
+printf '%s\n' "$*"

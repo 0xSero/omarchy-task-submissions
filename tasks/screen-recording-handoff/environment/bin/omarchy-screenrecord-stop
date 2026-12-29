@@ -1,0 +1,36 @@
+#!/bin/bash
+# omarchy:summary=Stop a screen recording
+# omarchy:hidden=true
+set -u
+
+source "$(dirname -- "${BASH_SOURCE[0]}")/omarchy-screenrecord-lib.sh"
+
+OUTPUT_DIR=$(resolve_output_dir)
+
+pid=$(cat "$PID_FILE" 2>/dev/null)
+if [[ ! $pid =~ ^[0-9]+$ ]] || ! kill -0 "$pid" 2>/dev/null; then
+  echo "No recording is running." >&2
+  exit 1
+fi
+
+kill -INT "$pid" 2>/dev/null
+count=0
+while kill -0 "$pid" 2>/dev/null && (( count < 50 )); do
+  sleep 0.1
+  count=$((count + 1))
+done
+if kill -0 "$pid" 2>/dev/null; then
+  kill -KILL "$pid" 2>/dev/null
+fi
+
+clip=$(cat "$CLIP_FILE" 2>/dev/null)
+filename="$OUTPUT_DIR/$(basename -- "$clip")"
+
+if [[ -n $clip && -f $filename ]]; then
+  finalize_recording "$filename"
+  echo "$filename"
+  omarchy-notification-send "$(omarchy-i18n capture.recordingSaved)" "$(basename -- "$filename")"
+fi
+
+rm -f "$PID_FILE" "$CLIP_FILE"
+exit 0

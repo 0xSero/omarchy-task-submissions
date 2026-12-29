@@ -1,0 +1,41 @@
+#!/bin/bash
+# omarchy:summary=Start a screen recording
+# omarchy:hidden=true
+set -u
+
+source "$(dirname -- "${BASH_SOURCE[0]}")/omarchy-screenrecord-lib.sh"
+
+OUTPUT_DIR=$(resolve_output_dir)
+
+if [[ ! -d $OUTPUT_DIR ]]; then
+  omarchy-notification-send -u critical "$(omarchy-i18n capture.noRecordingDir "$OUTPUT_DIR")"
+  exit 1
+fi
+
+mkdir -p "$STATE_DIR"
+
+filename="$OUTPUT_DIR/screenrecording-$(date +'%Y-%m-%d_%H-%M-%S').mp4"
+
+# gpu-screen-recorder creates its output file as soon as it is recording.
+gpu-screen-recorder -w region:1920x1080+0+0 -o "$filename" 9>&- >/dev/null 2>&1 &
+pid=$!
+
+ticks=0
+while kill -0 "$pid" 2>/dev/null && [[ ! -f $filename ]]; do
+  if (( ++ticks > 75 )); then
+    kill -TERM "$pid" 2>/dev/null
+    rm -f "$filename"
+    exit 1
+  fi
+  sleep 0.2
+done
+
+if kill -0 "$pid" 2>/dev/null; then
+  printf '%s\n' "$pid" >"$PID_FILE"
+  printf '%s\n' "$filename" >"$CLIP_FILE"
+  omarchy-shell -q omarchy.indicators refresh >/dev/null 2>&1 || true
+  exit 0
+fi
+
+rm -f "$filename"
+exit 1
