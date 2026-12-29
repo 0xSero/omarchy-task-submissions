@@ -71,6 +71,9 @@ def check(title, panels, *, seed=0, legacy=False, extras=False, fallback=False):
         assert int(scale * pw) == scale * pw and int(scale * ph) == scale * ph
         monitors.append(dict(name=name, x=x, y=y, width=int(scale * pw),
                              height=int(scale * ph), scale=scale, transform=transform))
+        # A live independent output can explicitly report that it is not a mirror.
+        if (seed + i) % 2:
+            monitors[-1].update(mirrorOf="none", disabled=False)
         initial[name] = (x, y, x + w, y + h)
         tx, ty = pos or (x, y)
         final[name] = (tx, ty, tx + w, ty + h)
@@ -85,10 +88,13 @@ def check(title, panels, *, seed=0, legacy=False, extras=False, fallback=False):
                 fields.append("0")
             records.append("\t".join([*fields, key]))
     if extras:
-        for n, flags in (("HDMI-1", dict(disabled=True)), ("HDMI-2", dict(mirrorOf=0))):
+        source = names[0] if names and seed % 2 else 0
+        for n, flags in (("HDMI-1", dict(disabled=True)), ("HDMI-2", dict(mirrorOf=source))):
             monitors.append(dict(name=n, x=0, y=0, width=3840, height=2160,
                                  scale=1, transform=0, **flags))
-            identities[n] = "Spare " + n
+            # Inactive outputs may have old settings but no current physical key.
+            if seed % 3:
+                identities[n] = "Spare " + n
             records.append(f"\t0x0\t1\t0\tSpare {n}")
     rng.shuffle(monitors)
     settings = "\n".join(records) + "\n"
