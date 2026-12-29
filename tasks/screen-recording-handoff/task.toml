@@ -1,0 +1,23 @@
+schema_version = "1.4"
+artifacts = [
+  "/app/bin/omarchy-screenrecord-lib.sh",
+  "/app/bin/omarchy-screenrecord-start",
+  "/app/bin/omarchy-screenrecord-stop",
+  "/app/bin/omarchy-screenrecord-status",
+]
+
+[metadata]
+track = "benchmark"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["screen-recording", "shell", "state", "pid-reuse", "filename"]
+source = "https://github.com/omacom/omarchy/blob/b7e2b6069b5c3aba1d474ce1a6b86db57fb2612e/bin/omarchy-capture-screenrecording"
+difficulty_explanation = "Saving only the folder or only the bare filename when recording starts fixes the first Stop, but the next Stop or Start then picks up the changed preference or a stale name. Keeping only the preference loses the clip that is already running, and kill -0 on a saved pid trusts a pid that now belongs to another program."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60

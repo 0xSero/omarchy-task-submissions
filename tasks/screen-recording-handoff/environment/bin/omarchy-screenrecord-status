@@ -1,0 +1,21 @@
+#!/bin/bash
+# omarchy:summary=Show whether a screen recording is running
+# omarchy:hidden=true
+set -u
+
+source "$(dirname -- "${BASH_SOURCE[0]}")/omarchy-screenrecord-lib.sh"
+
+OUTPUT_DIR=$(resolve_output_dir)
+
+if [[ ! -d $OUTPUT_DIR ]]; then
+  echo "No recording folder: $OUTPUT_DIR" >&2
+  exit 1
+fi
+
+pid=$(cat "$PID_FILE" 2>/dev/null)
+if [[ $pid =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null; then
+  clip=$(cat "$CLIP_FILE" 2>/dev/null)
+  echo "recording $OUTPUT_DIR/$(basename -- "$clip")"
+else
+  echo "idle"
+fi

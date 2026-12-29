@@ -1,0 +1,17 @@
+#!/usr/bin/env python3
+"""Stand-in for the ffmpeg finalize pass: reads -i, writes the last argument."""
+import os
+import sys
+
+args = sys.argv[1:]
+src = None
+for i, a in enumerate(args):
+    if a == "-i" and i + 1 < len(args):
+        src = args[i + 1]
+dst = args[-1]
+with open(os.environ.get("STUB_LOG", "/dev/null"), "a", encoding="utf-8") as f:
+    f.write(f"ffmpeg {src} -> {dst}\n")
+with open(src, "rb") as f:
+    data = f.read()
+with open(dst, "wb") as f:
+    f.write(b"final:" + data)

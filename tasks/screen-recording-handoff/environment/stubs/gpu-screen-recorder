@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Stand-in for gpu-screen-recorder: creates the output file, then stays alive
+until SIGINT, like the real recorder saving on interrupt.
+
+GS_MODE selects synthetic failures:
+  normal            create the clip after GS_DELAY, exit on SIGINT
+  fail              exit 1 without creating anything
+  exit-after-create create the clip, then exit 0
+  reuse-pid         create the clip, wait for SIGUSR1, then become `sleep`
+                    so the saved pid belongs to an unrelated program
+  hang              never create the file, stay alive
+"""
+import os
+import signal
+import sys
+import time
+
+args = sys.argv[1:]
+out = None
+i = 0
+while i < len(args):
+    if args[i] == "-o" and i + 1 < len(args):
+        out = args[i + 1]
+        i += 2
+    else:
+        i += 1
+
+log = os.environ.get("STUB_LOG", "/dev/null")
+
+
+def note(line):
+    with open(log, "a", encoding="utf-8") as f:
+        f.write(line + "\n")
+
+
+mode = os.environ.get("GS_MODE", "normal")
+if out is None or mode == "fail":
+    note("gpu fail")
+    sys.exit(1)
+
+if mode == "hang":
+    note(f"gpu hang {os.getpid()}")
+    time.sleep(300)
+    sys.exit(0)
+
+time.sleep(float(os.environ.get("GS_DELAY", "0.3")))
+with open(out, "w", encoding="utf-8") as f:
+    f.write("raw-" + os.environ.get("GS_CONTENT", "clip"))
+note(f"gpu started {os.getpid()} {out}")
+
+if mode == "exit-after-create":
+    sys.exit(0)
+
+reuse = [False]
+if mode == "reuse-pid":
+
+    def on_usr1(signum, frame):
+        reuse[0] = True
+
+    signal.signal(signal.SIGUSR1, on_usr1)
+
+if mode == "hang":
+    time.sleep(300)
+
+stopped = False
+
+
+def on_sigint(signum, frame):
+    global stopped
+    stopped = True
+
+
+signal.signal(signal.SIGINT, on_sigint)
+while not stopped and not reuse[0]:
+    time.sleep(0.02)
+if reuse[0]:
+    os.execvp("sleep", ["sleep", "300"])
+note(f"gpu sigint {os.getpid()} {out}")
+sys.exit(0)
