@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/transcribe.py"]
+
+[metadata]
+track = "rl"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["omarchy", "transcription", "pcm", "timestamps", "subtitles", "python"]
+source = "https://github.com/omacom/omarchy/issues/25262"
+difficulty_explanation = "A start offset fixes the intro but leaves later speech early. Splitting every packet changes what the model hears. Decoder time, the last accepted sample and the video's zero can all differ, especially after a replayed packet without a timestamp on its successor."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
