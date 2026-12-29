@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/folder.py", "/app/ticket.py"]
+
+[metadata]
+track = "rl"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["tmux", "folio", "terminal", "shortcuts", "python"]
+source = "original"
+difficulty_explanation = "A session ID is local to its tmux server. Even a hidden window has an active pane. The launcher must preserve the identity of the pane at keypress through a JSON queue, yet handle a folder that goes away before dispatch. One early or late lookup cannot do both."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
