@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/font_switch.py", "/app/font_stack.py"]
+
+[metadata]
+track = "rl"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["ghostty", "font-fallback", "dotfiles", "python"]
+source = "https://github.com/omacom/omarchy/blob/d41b0896439c755fdacdddf2b6922a5445842d3b/bin/omarchy-font-set#L73-L76"
+difficulty_explanation = "Changing the first match can edit a discarded setting. Expanding includes inline can put a grandchild's reset before a sibling's. Even with the right order, resolving a symlink too early can select the wrong profile."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
