@@ -1,0 +1,18 @@
+#!/bin/bash
+# Adapter for the snapshot captured from the Fcitx bus owner.
+set -eu
+home=$HOME
+fcitx=${FCITX_CONFIG_HOME:-}
+xdg=${XDG_CONFIG_HOME:-}
+if [[ $1 == owner ]]; then
+    while IFS= read -r -d '' field; do
+        case $field in
+            HOME=*) home=${field#*=} ;;
+            FCITX_CONFIG_HOME=*) fcitx=${field#*=} ;;
+            XDG_CONFIG_HOME=*) xdg=${field#*=} ;;
+        esac
+    done
+fi
+base=${fcitx:-${xdg:-$home/.config}/fcitx5}
+[[ $base == /* ]] || base=$home/$base
+printf '%s/profile\n' "$base"

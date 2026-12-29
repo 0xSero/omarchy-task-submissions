@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/shell/OwnerLane.js", "/app/bin/profile-path"]
+
+[metadata]
+track = "rl"
+category = "composed"
+difficulty = "hard"
+tags = ["fcitx5", "quickshell", "dbus", "javascript", "bash", "asynchronous-state"]
+source = "https://github.com/omacom/omarchy/issues/25212"
+difficulty_explanation = "Replaying a dropped bus signal can still publish an obsolete read. Two different Fcitx owners can share one path, and a readable owner environment can intentionally omit an override that was set in the login shell."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
