@@ -35,41 +35,32 @@ from catalog import read_catalog
 from desk import Desk, Key
 
 
-def _under(path: Path, parent: Path) -> bool:
-    return path != parent and path.is_relative_to(parent)
-
-
 def restore_selected(desk: Desk, selection: list[Key]) -> dict[Key, Path | None]:
     rows = read_catalog(desk)
     restored: dict[Key, Path | None] = {}
-    folder_moves: dict[Path, Path] = {}
-    ordered = sorted(
-        enumerate(selection),
-        key=lambda pair: (
-            len(rows[pair[1]][0].parts) if pair[1] in rows else 10**9,
-            pair[0],
-        ),
-    )
-    for _, key in ordered:
+    # A failed folder also establishes a boundary. Its children must not
+    # accidentally land inside the live tree that happens to share its name.
+    folders: dict[tuple[str, Path], Path | None] = {}
+    ordered = sorted(selection, key=lambda key: len(rows[key][0].parts) if key in rows else 0)
+    for key in ordered:
         row = rows.get(key)
         if row is None:
             restored[key] = None
             continue
         original, is_folder = row
-        requested = original
-        for source, actual in sorted(
-            folder_moves.items(), key=lambda pair: len(pair[0].parts), reverse=True
-        ):
-            if _under(original, source):
-                requested = actual / original.relative_to(source)
+        drive = key[0]
+        requested: Path | None = original
+        for parent in original.parents:
+            if (drive, parent) in folders:
+                base = folders[drive, parent]
+                requested = None if base is None else base / original.relative_to(parent)
                 break
         try:
-            actual = desk.restore_one(key, requested)
+            actual = None if requested is None else desk.restore_one(key, requested)
         except OSError:
-            restored[key] = None
-            continue
+            actual = None
         restored[key] = actual
         if is_folder:
-            folder_moves[original] = actual
+            folders[drive, original] = actual
     return restored
 PY
