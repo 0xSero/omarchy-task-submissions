@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/catalog.py", "/app/restore.py"]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "hard"
+tags = ["folio", "trash", "batch-restore", "filesystem", "python"]
+source = "https://github.com/omacom/folio/issues/633"
+difficulty_explanation = "A shallow-first restore still puts children into a live namesake after the recovered parent is renamed. The batch must track actual destinations through nested collisions and isolate failed branches across volumes."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
