@@ -1,8 +1,9 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import importlib.util, sys
+import os
+import sys
 
-ROOT = Path(__import__("os").environ.get("APP_ROOT", "/app"))
+ROOT = Path(os.environ.get("APP_ROOT", "/app"))
 sys.path.insert(0, str(ROOT))
 import assets
 import intro
@@ -75,10 +76,75 @@ def test_duplicate_and_still():
         assert c.finish(t3) is False
     finally: td.cleanup()
 
+def test_duplicate_cancel_retry():
+    td, root, theme, bg = make_themes()
+    try:
+        c = intro.IntroCoordinator()
+        a = assets.inspect_background(bg)
+        token = c.switch(a)
+        assert isinstance(token, str) and c.playing
+        assert c.switch(assets.inspect_background(bg)) == token
+        assert c.events == ["start:" + a["resolved"]]
+        assert c.cancel(token) is True and not c.playing
+        assert c.cancel(token) is False and c.finish(token) is False
+        assert c.events[-1] == "cancel:" + token
+        retry = c.switch(a)
+        assert retry != token and c.playing
+        assert c.cancel(token) is False and c.finish(token) is False
+        assert c.playing and c.finish(retry) is True
+        assert c.switch(a) == retry and not c.playing
+        assert c.finish(retry) is False and c.cancel(retry) is False
+        assert c.events == [
+            "start:" + a["resolved"], "cancel:" + token,
+            "start:" + a["resolved"], "reveal:" + a["resolved"],
+        ]
+    finally:
+        td.cleanup()
+
+
+def test_interruption_matrix():
+    # Different paths and switch orders, including no animation and no clip.
+    for first, second in (("A", "B"), ("B", "A")):
+        for mode in ("playing", "disabled", "missing"):
+            td, root, theme, bg = make_themes()
+            try:
+                c = intro.IntroCoordinator()
+                for name in (first, second):
+                    folder = root / name / "backgrounds"
+                    (folder / "sky line.webp").write_bytes(b"sky")
+                    if name == first or mode != "missing":
+                        (folder / "intros/sky line.mp4").write_bytes(b"clip")
+                bg.unlink()
+                bg.symlink_to("theme/backgrounds/sky line.webp")
+                theme.unlink()
+                theme.symlink_to(root / first, target_is_directory=True)
+                a = assets.inspect_background(bg)
+                ta = c.switch(a)
+                assert c.playing
+                theme.unlink()
+                theme.symlink_to(root / second, target_is_directory=True)
+                b = assets.inspect_background(bg)
+                pa, pb = (str(root / n / "backgrounds/sky line.webp")
+                          for n in (first, second))
+                assert (a["resolved"], b["resolved"]) == (pa, pb)
+                tb = c.switch(b, animate=mode != "disabled")
+                assert ta != tb
+                assert c.cancel(ta) is False and c.finish(ta) is False
+                assert c.playing == (mode == "playing")
+                assert c.finish(tb) is (mode == "playing")
+                assert not c.playing and c.finish(tb) is False
+                assert c.events == ["start:" + pa, "cancel:" + ta,
+                                    "start:" + pb, "reveal:" + pb]
+            finally:
+                td.cleanup()
+
+
 def main():
     test_same_name_is_distinct()
     test_late_callback_after_a_b_a()
     test_duplicate_and_still()
+    test_duplicate_cancel_retry()
+    test_interruption_matrix()
     print("all theme-intro checks passed")
 if __name__ == "__main__":
     main()
