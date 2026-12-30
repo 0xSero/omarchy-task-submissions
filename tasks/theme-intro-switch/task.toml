@@ -1,0 +1,19 @@
+schema_version = "1.4"
+artifacts = ["/app/assets.py", "/app/intro.py"]
+
+[metadata]
+track = "rl"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["omarchy", "theme-switch", "symlink", "callbacks"]
+source = "https://github.com/omacom/omarchy/issues/25746"
+difficulty_explanation = "Comparing only a basename appears to fix one switch, but it loses the distinction between same-named assets in different theme roots and accepts late callbacks after an A-to-B-to-A sequence."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
+
