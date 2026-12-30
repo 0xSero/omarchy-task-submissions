@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+APP_ROOT=${APP_ROOT:-/app}
 cat > "$APP_ROOT/assets.py" <<'PY'
 from pathlib import Path
 import os
@@ -28,8 +29,6 @@ class IntroCoordinator:
     def switch(self, info, animate=True):
         identity = asset_identity(info)
         if self.active and identity == self.active["identity"]:
-            if self.playing:
-                self.events.append("queued-same:" + identity)
             return self.active["token"]
         if self.playing:
             self.events.append("cancel:" + self.active["token"])
@@ -55,6 +54,7 @@ class IntroCoordinator:
         if self.active and token == self.active["token"] and self.playing:
             self.playing = False
             self.events.append("cancel:" + token)
+            self.active = None
             return True
         return False
 PY
