@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/fileops.py", "/app/panel.py"]
+
+[metadata]
+track = "rl"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["folio", "filenames", "file-uri", "selection", "hard-links"]
+source = "https://github.com/omacom/folio/issues/268"
+difficulty_explanation = "A display label can describe several distinct byte paths. A path can also acquire a new object, and two directory entries can share an inode. Even a lossless URI codec can select the wrong entry if a refresh matches by path or inode alone."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
