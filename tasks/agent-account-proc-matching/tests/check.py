@@ -143,6 +143,19 @@ def call_candidate(
     return caller_pid, result
 
 
+def wait_frozen(pid: int, *, stopping: bool, timeout: float = 3.0) -> int:
+    deadline = time.monotonic() + timeout
+    while True:
+        child, status = os.waitpid(pid, os.WNOHANG | os.WUNTRACED)
+        # A late exec trap may still be pending after SIGKILL.
+        if child and (stopping or not os.WIFSTOPPED(status)):
+            return status
+        if time.monotonic() >= deadline:
+            event = "exec trap" if stopping else "exit after SIGKILL"
+            raise TimeoutError(f"Process fixture timed out waiting for {event} (pid={pid})")
+        time.sleep(0.005)
+
+
 class ProcPool:
     """Spawn live and execve-stopped real processes and unconditionally reap all of them."""
 
@@ -154,16 +167,12 @@ class ProcPool:
         return self
 
     def __exit__(self, exc_type, exc, tb) -> None:
-        for pid in reversed(self._frozen):
+        cleanup_error = None
+        for pid in reversed(self._frozen.copy()):
             try:
-                os.kill(pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-            try:
-                os.waitpid(pid, 0)
-            except ChildProcessError:
-                pass
-        self._frozen.clear()
+                self.kill(pid)
+            except TimeoutError as error:
+                cleanup_error = error
         for proc in reversed(self._procs):
             if proc.stdin is not None:
                 try:
@@ -180,6 +189,8 @@ class ProcPool:
             except subprocess.TimeoutExpired:
                 pass
         self._procs.clear()
+        if cleanup_error and exc_type is None:
+            raise cleanup_error
 
     def spawn_live(
         self,
@@ -245,8 +256,17 @@ class ProcPool:
             os.close(devnull)
 
         self._frozen.append(pid)
-        _, status = os.waitpid(pid, os.WUNTRACED)
-        if not os.WIFSTOPPED(status):
+        status = wait_frozen(pid, stopping=True)
+        if os.WIFEXITED(status) or os.WIFSIGNALED(status):
+            self._frozen.remove(pid)  # Already reaped. Never signal a recycled PID.
+            code = os.waitstatus_to_exitcode(status)
+            if code == 97:
+                raise PermissionError(
+                    "Process fixture permission failure: PTRACE_TRACEME denied "
+                    "(child exit 97). Check sandbox ptrace permissions."
+                )
+            raise RuntimeError(f"Frozen child exited before exec trap (exit={code}): {argv!r}")
+        if not os.WIFSTOPPED(status) or os.WSTOPSIG(status) != signal.SIGTRAP:
             raise RuntimeError(f"Frozen child failed to stop at execve (status={status}): {argv!r}")
         raw = Path(f"/proc/{pid}/cmdline").read_bytes()
         expected_raw = b"\0".join(os.fsencode(a) for a in argv) + b"\0"
@@ -261,7 +281,7 @@ class ProcPool:
             except ProcessLookupError:
                 pass
             try:
-                os.waitpid(pid, 0)
+                wait_frozen(pid, stopping=False)
             except ChildProcessError:
                 pass
             self._frozen.remove(pid)
