@@ -1,0 +1,17 @@
+schema_version = "1.4"
+artifacts = ["/app/bin/omarchy-reminder"]
+
+[metadata]
+track = "rl"
+category = "sysops"
+difficulty = "hard"
+tags = ["systemd", "timers", "concurrency", "bash", "state"]
+source = "https://github.com/omacom/omarchy/blob/f4378f0de5b44d331ee943746a97872b718a6c18/bin/omarchy-reminder"
+difficulty_explanation = "A unique suffix fixes registration but breaks the wall-clock parser. The same identity must survive deferred delivery, mixed legacy timers and a partially failed clear while new timers arrive."
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
