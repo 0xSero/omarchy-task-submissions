@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/route.py", "/app/coach.py"]
+
+[metadata]
+track = "rl"
+category = "composed"
+difficulty = "hard"
+tags = ["omarchy", "hyprland", "omi", "multi-monitor", "event-replay", "python"]
+source = "https://github.com/omacom/omarchy/issues/25979"
+difficulty_explanation = "Getting past startup can still crash the close prompt. A workspace that lacks a number can own the launch monitor or a closable client, but cannot satisfy a numbered shortcut. Queued events and changes of focus expose fixes that confuse a window, a global ID and a local slot."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
