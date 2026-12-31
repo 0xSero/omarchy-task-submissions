@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/omarchy-drive-unmount"]
+
+[metadata]
+track = "rl"
+category = "sysops"
+difficulty = "medium"
+tags = ["mounts", "findmnt", "luks", "shell", "pipefail"]
+source = "https://github.com/omacom/omarchy/blob/7701b5b501794bee6d318a442febeb8c72290d0d/bin/omarchy-drive-unmount"
+difficulty_explanation = "Multiple faults interact in mountpoint resolution and unmount safety: reading the first mountinfo entry picks a buried filesystem instead of the active top mount; MOVE_MOUNT_BENEATH can place buried mounts after the top mount so tail -n1 without ID/PARENT parentage fails; non-block top layers (tmpfs/overlay/FUSE/network) with empty or spoofed /dev/* source strings must be rejected by FSTYPE; piping findmnt into head triggers SIGPIPE under pipefail on >64 KiB stacks; and an unchecked lsblk -dno MOUNTPOINTS process substitution lets a failed lookup silently lock a still-mounted LUKS mapper. Partial fixes fail distinct cases: findmnt -f/--first-only picks the bottom mount; --target climbs from an unmounted subdirectory into its parent mount; tail -n1 fails under MOVE_MOUNT_BENEATH ordering; tac | head -n1 hits SIGPIPE on large stacks; grep '^/dev/' skips non-block top mounts; ignoring findmnt/unmount failures leaks udisksctl calls; dropping ${device%%\\[*} breaks btrfs subvolumes; and incomplete system mountpoint checks expose individual protected paths."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 90
