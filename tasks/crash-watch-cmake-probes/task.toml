@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/bin/omarchy-crash-watch"]
+
+[metadata]
+track = "benchmark"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["notifications", "coredump", "cmake"]
+source = "https://github.com/omacom/omarchy/pull/23389"
+difficulty_explanation = "Tempting wrong fix skips every cmTC_ name or anything under CMakeFiles."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120

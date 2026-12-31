@@ -1,0 +1,3 @@
+#!/bin/bash
+# Synthetic stand-in: a diagnosis agent is configured.
+printf '%s\n' "demo-agent"
