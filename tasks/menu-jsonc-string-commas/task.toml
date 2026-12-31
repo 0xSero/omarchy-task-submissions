@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/MenuModel.js"]
+
+[metadata]
+track = "benchmark"
+category = "plugins-apps"
+difficulty = "medium"
+tags = ["menu", "jsonc", "parser"]
+source = "https://github.com/omacom/omarchy/issues/13250"
+difficulty_explanation = "A tempting wrong fix is a regex that skips double-quoted strings without handling escapes, or dropping comment stripping."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120
