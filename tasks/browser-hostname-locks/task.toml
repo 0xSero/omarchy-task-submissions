@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/bin/omarchy-setup-hostname"]
+
+[metadata]
+track = "benchmark"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["hostname", "chromium", "symlinks"]
+source = "https://github.com/omacom/omarchy/pull/21634"
+difficulty_explanation = "After a rename, Chromium-family browsers refuse a profile whose lock still names the old host. Tempting shortcuts fail: rewriting every SingletonLock steals another computer's lock, deleting all locks drops a still-running browser's lock, and matching the old host as a plain prefix rewrites a neighboring name such as my-box-2-9 when renaming my-box."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120

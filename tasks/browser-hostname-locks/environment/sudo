@@ -1,0 +1,8 @@
+#!/bin/bash
+# Demo stub: `sudo hostnamectl set-hostname NAME` writes NAME to the hostname file.
+if [[ ${1:-} == "hostnamectl" && ${2:-} == "set-hostname" && -n ${3:-} ]]; then
+  printf '%s\n' "$3" > /var/lib/omarchy/hostname
+  exit 0
+fi
+echo "sudo: this environment only stubs hostnamectl set-hostname" >&2
+exit 1

@@ -1,0 +1,7 @@
+#!/bin/bash
+# Demo stub: nodename comes from a writable hostname file.
+if [[ ${1:-} == "-n" || ${1:-} == "--nodename" ]]; then
+  cat /var/lib/omarchy/hostname
+  exit 0
+fi
+exec /bin/uname "$@"

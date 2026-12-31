@@ -1,0 +1,7 @@
+#!/bin/bash
+# Demo stub for the interactive prompt. Tests pass a name argument instead.
+if [[ ${1:-} == "input" ]]; then
+  cat /var/lib/omarchy/hostname
+  exit 0
+fi
+exit 0
