@@ -1,0 +1,27 @@
+#!/bin/bash
+# Synthetic checkupdates for the task environment.
+# /app/state/checkupdates: ok | fail | none
+mode=$(tr -d '[:space:]' < /app/state/checkupdates 2>/dev/null || true)
+mode=${mode:-ok}
+
+case "$mode" in
+  ok)
+    if [[ -f /app/state/checkupdates-output ]]; then
+      cat /app/state/checkupdates-output
+    else
+      printf '%s\n' "omarchy 3.1.0-1 -> 3.2.0-1"
+    fi
+    exit 0
+    ;;
+  none)
+    exit 2
+    ;;
+  fail)
+    echo "Could not connect to the package mirror" >&2
+    exit 1
+    ;;
+  *)
+    echo "unknown checkupdates state: $mode" >&2
+    exit 99
+    ;;
+esac

@@ -1,0 +1,47 @@
+#!/bin/bash
+# Synthetic git for the task environment. Real git is also installed for
+# agents that inspect a checkout; this stub answers the checker queries.
+cmd=""
+while (($#)); do
+  case "$1" in
+    -C|-c)
+      shift 2
+      ;;
+    --*)
+      shift
+      ;;
+    -*)
+      shift
+      ;;
+    *)
+      cmd="$1"
+      shift
+      break
+      ;;
+  esac
+done
+
+behind=$(tr -d '[:space:]' < /app/state/git-behind 2>/dev/null || true)
+behind=${behind:-0}
+upstream=$(tr -d '[:space:]' < /app/state/git-upstream 2>/dev/null || true)
+upstream=${upstream:-origin/quattro}
+
+case "$cmd" in
+  rev-parse)
+    if [[ "$behind" != "0" ]]; then
+      printf '%s\n' "$upstream"
+      exit 0
+    fi
+    exit 1
+    ;;
+  fetch)
+    exit 0
+    ;;
+  rev-list)
+    printf '%s\n' "$behind"
+    exit 0
+    ;;
+  *)
+    exit 1
+    ;;
+esac

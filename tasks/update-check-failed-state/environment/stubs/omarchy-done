@@ -1,0 +1,11 @@
+#!/bin/bash
+# Synthetic omarchy-done for the task environment.
+if [[ "${1:-}" == "check" && "${2:-}" == "first-update" ]]; then
+  state=$(tr -d '[:space:]' < /app/state/first-update 2>/dev/null || true)
+  state=${state:-done}
+  if [[ "$state" == "done" ]]; then
+    exit 0
+  fi
+  exit 1
+fi
+exit 1

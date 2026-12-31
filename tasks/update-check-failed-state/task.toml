@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/bin/omarchy-update-available", "/app/shell/SystemUpdate.qml"]
+
+[metadata]
+track = "benchmark"
+category = "sysops"
+difficulty = "hard"
+tags = ["updates", "exit-codes", "shell-widget"]
+source = "https://github.com/omacom/omarchy/pull/22422"
+difficulty_explanation = "Tempting wrong fix is only changing the script while leaving the widget clearing on any nonzero, or treating checkupdates exit 2 as failure."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120

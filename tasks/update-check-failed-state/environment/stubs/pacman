@@ -1,0 +1,13 @@
+#!/bin/bash
+# Synthetic pacman for the task environment.
+if [[ "${1:-}" == "-Qq" ]]; then
+  name="${2:-}"
+  installed=$(tr -d '[:space:]' < /app/state/installed-package 2>/dev/null || true)
+  installed=${installed:-omarchy}
+  if [[ -n "$installed" && "$name" == "$installed" ]]; then
+    printf '%s\n' "$name"
+    exit 0
+  fi
+  exit 1
+fi
+exit 1
