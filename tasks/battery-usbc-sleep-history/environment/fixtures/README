@@ -1,0 +1,9 @@
+Sample power-supply tree for a USB-C laptop whose Mains rail stays offline.
+
+Point the scripts at it with:
+
+  export OMARCHY_POWER_SUPPLY_PATH=/app/fixtures/power
+  export OMARCHY_SLEEP_RUN_DIR=/tmp/omarchy-sleep-run
+  export OMARCHY_SLEEP_STATE_DIR=/tmp/omarchy-sleep-state
+  export OMARCHY_MEM_SLEEP_PATH=/app/fixtures/mem_sleep
+  export OMARCHY_UPTIME_PATH=/app/fixtures/uptime

@@ -1,0 +1,43 @@
+#!/bin/bash
+# Minimal UPower stand-in for offline battery-status runs.
+# Reads the simulated pack from OMARCHY_POWER_SUPPLY_PATH when present.
+
+set -eu
+supply_root="${OMARCHY_POWER_SUPPLY_PATH:-/sys/class/power_supply}"
+native=""
+for dir in "$supply_root"/*; do
+  [[ -r $dir/type && $(<"$dir/type") == "Battery" ]] || continue
+  if [[ -r $dir/scope && $(<"$dir/scope") == "Device" ]]; then
+    continue
+  fi
+  native=$(basename "$dir")
+  break
+done
+[[ -n $native ]] || native="BAT0"
+
+if [[ ${1:-} == "-e" ]]; then
+  echo "/org/freedesktop/UPower/devices/battery_${native}"
+  exit 0
+fi
+
+if [[ ${1:-} == "-i" ]]; then
+  state="${OMARCHY_UPOWER_STATE:-charging}"
+  percentage="${OMARCHY_UPOWER_PERCENTAGE:-80}"
+  energy="${OMARCHY_UPOWER_ENERGY:-40.0}"
+  energy_full="${OMARCHY_UPOWER_ENERGY_FULL:-50.0}"
+  rate="${OMARCHY_UPOWER_RATE:-0.0}"
+  threshold="${OMARCHY_UPOWER_THRESHOLD:-80}"
+  cat <<INFO
+  native-path:          ${native}
+  power supply:         yes
+  state:                ${state}
+  energy:               ${energy} Wh
+  energy-full:          ${energy_full} Wh
+  energy-rate:          ${rate} W
+  percentage:           ${percentage}%
+  charge-end-threshold: ${threshold}%
+INFO
+  exit 0
+fi
+
+exit 1

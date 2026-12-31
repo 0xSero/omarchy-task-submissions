@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/bin/omarchy-battery-status", "/app/bin/omarchy-sleep-stats"]
+
+[metadata]
+track = "rl"
+category = "composed"
+difficulty = "hard"
+tags = ["battery", "usb-c", "sleep-history"]
+source = "https://github.com/omacom/omarchy/pull/23059"
+difficulty_explanation = "Fixing only USB-C AC detection or only sleep history leaves half the symptoms; also Device-scoped USB must not count as AC."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 180

@@ -1,0 +1,13 @@
+#!/bin/bash
+case "${1:-}" in
+  battery.durationMinutes) printf '%sm\n' "${2:-}" ;;
+  battery.durationHours) printf '%sh\n' "${2:-}" ;;
+  battery.durationHoursMinutes) printf '%sh %sm\n' "${2:-}" "${3:-}" ;;
+  battery.statusLabel) printf 'Battery %s%%\n' "${2:-}" ;;
+  battery.holdingAt) printf 'holding at %s\n' "${2:-}" ;;
+  battery.fullyCharged) printf 'fully charged\n' ;;
+  battery.toFull) printf '%s to full\n' "${2:-}" ;;
+  battery.timeLeft) printf '%s left\n' "${2:-}" ;;
+  --number) printf '%s\n' "${2:-}" ;;
+  *) printf '%s\n' "$*" ;;
+esac
