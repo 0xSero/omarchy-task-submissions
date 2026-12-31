@@ -1,0 +1,10 @@
+I paused output in one tmux pane with Ctrl+S. Now changing the Omarchy theme hangs halfway through. Other panes and Foot keep their old colours and my hook never runs. A busy build can do it too. When I resume I don't want an old theme to arrive after the new one.
+
+Run `python /app/example.py` for a local reproduction. Repair `/app/apply.go` and `/app/paint.go`. This smaller Go worker takes the results of terminal discovery directly. Build with `go build .` in /app using the installed standard library. Each line on stdin requests a switch. The driver serializes switches, but can cancel the current paint budget at any time with a line containing just `expire`. Treat that as the deadline for the whole switch. There is no per-terminal timeout.
+
+* Deliver the supplied palette bytes exactly once per distinct live slave path. If Foot lists the path, append the supplied Foot bytes exactly once, even if tmux also lists it. Discovery may repeat paths or include a pane that's gone.
+* Serve writable panes in **both** lists while any others are stopped or full. A slow reader may drain in chunks or resume before expiry. Keep its exact unwritten suffix pending. If all writes finish or their terminals disappear, finish the switch without waiting for expiry.
+* On expiry give up on undelivered bytes promptly. Bytes already accepted by the kernel can remain queued. Never clear terminal queues, change their settings, force output to resume, or leave writers or open terminal handles behind. The worker stays alive for later switches.
+* After delivery or expiry, still call the supplied `finish` once. It sets the private tmux server's `COLORFGBG`, then runs the theme hook. Propagate finalization errors. A missing or retired terminal is a local delivery failure and must not fail the switch.
+
+Inputs are valid and stable within a switch except for terminal availability. Palette data are opaque bytes, sometimes larger than an empty PTY can accept. Do not interpret or rebuild them. The driver, finalizer, command format and stdout replies stay fixed. Tests use real Linux pseudoterminals and an isolated tmux server. No display or network is needed.
