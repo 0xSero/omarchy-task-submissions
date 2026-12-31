@@ -2,15 +2,12 @@
 
 from __future__ import annotations
 
-import importlib.machinery
-import importlib.util
 import json
 import os
 import stat
 import subprocess
 import sys
 import tempfile
-import time
 from pathlib import Path
 
 SCRIPT = Path("/app/omarchy-agent-account-state")
@@ -67,19 +64,6 @@ elif cmd == "clear":
     sys.exit(0)
 sys.exit(2)
 '''
-
-
-def load_module(home: Path, state: Path, extra_env: dict[str, str] | None = None):
-    os.environ["HOME"] = str(home)
-    os.environ["XDG_STATE_HOME"] = str(state)
-    if extra_env:
-        os.environ.update(extra_env)
-    loader = importlib.machinery.SourceFileLoader("omarchy_account_state_test", str(SCRIPT))
-    spec = importlib.util.spec_from_loader(loader.name, loader)
-    assert spec and spec.loader
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
 
 
 def write_json(path: Path, data: dict) -> None:
@@ -183,15 +167,88 @@ def run_cli(args: list[str], home: Path, state: Path, extra_env: dict[str, str] 
     return subprocess.run([sys.executable, str(SCRIPT), *args], env=env, text=True, capture_output=True, timeout=20)
 
 
+def harness_setup(home: Path, state: Path, work: Path, **env: str) -> str:
+    return f"""
+import importlib.machinery, importlib.util, json, os, subprocess, sys, time
+from pathlib import Path
+os.environ.update({env!r})
+os.environ["HOME"] = {str(home)!r}
+os.environ["XDG_STATE_HOME"] = {str(state)!r}
+work_home = {str(work)!r}
+loader = importlib.machinery.SourceFileLoader("m", {str(SCRIPT)!r})
+spec = importlib.util.spec_from_loader(loader.name, loader)
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+"""
+
+
+# Inserted into each isolated seat() harness. Check the actual procfs
+# entry independently of the candidate's blocker detection.
+HOLDER_HOOK = r"""
+orig = mod.put_seated
+holder = []
+
+def hook(provider, home_dir, login):
+    orig(provider, home_dir, login)
+    if Path(home_dir) != mod.primary_home(provider) or holder:
+        return
+    key = "HOME" if provider == "agy" else "CLAUDE_CONFIG_DIR"
+    env = {**os.environ, key: work_home}
+    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"], env=env)
+    holder.append(child)
+    wanted = os.fsencode(key + "=" + work_home)
+    deadline = time.monotonic() + 3
+    while time.monotonic() < deadline:
+        if child.poll() is not None:
+            raise RuntimeError(f"Holder {child.pid} exited early ({child.returncode})")
+        if wanted in Path(f"/proc/{child.pid}/environ").read_bytes().split(b"\0"):
+            return
+        time.sleep(0.01)
+    raise TimeoutError(f"Holder {child.pid} never exposed {key} in /proc")
+
+mod.put_seated = hook
+"""
+
+
 def test_claude_partial_write_when_signed_out() -> None:
     with tempfile.TemporaryDirectory() as td:
         home, state, primary, work, reg_path = setup_claude(Path(td), main_signed_in=False, break_primary_config=True)
+        before = (work / ".credentials.json").read_bytes()
         res = run_cli(["use", "claude", "work"], home, state)
         assert res.returncode != 0, f"expected failure, got rc={res.returncode} stdout={res.stdout}"
         reg = json.loads(reg_path.read_text())
         assert reg["seated"] == "main", f"seated drifted to {reg['seated']}"
         assert not (primary / ".credentials.json").exists(), "leaked work .credentials.json into ~/.claude"
-        assert (work / ".credentials.json").exists(), "source .credentials.json was lost"
+        assert (work / ".credentials.json").read_bytes() == before
+
+
+def test_claude_write_error_preserves_settings() -> None:
+    with tempfile.TemporaryDirectory() as td:
+        extra = {"mcpServers": {"keep": {"args": ["a b", "Ω"]}}, "editorMode": "vim"}
+        home, state, primary, work, reg_path = setup_claude(Path(td), extra_config=extra)
+        harness = harness_setup(home, state, work) + """
+orig = mod.put_seated
+def fail_after_write(provider, home_dir, login):
+    orig(provider, home_dir, login)
+    if Path(home_dir) == mod.primary_home(provider):
+        mod.put_seated = orig
+        raise OSError("injected primary write failure")
+mod.put_seated = fail_after_write
+reg = mod.load("claude")
+try:
+    mod.seat("claude", reg, mod.find(reg, "work"))
+except Exception:
+    assert mod.put_seated is orig, "failed before injected write error"
+else:
+    raise AssertionError("write error was swallowed")
+"""
+        before = (work / ".credentials.json").read_bytes()
+        res = subprocess.run([sys.executable, "-c", harness], text=True, capture_output=True, timeout=25)
+        assert res.returncode == 0, res.stderr
+        assert json.loads(reg_path.read_text())["seated"] == "main"
+        assert not (primary / ".credentials.json").exists()
+        assert json.loads((home / ".claude.json").read_text()) == extra
+        assert (work / ".credentials.json").read_bytes() == before
 
 
 def test_claude_late_blocker_when_signed_out_no_deadlock_or_config_loss() -> None:
@@ -199,26 +256,8 @@ def test_claude_late_blocker_when_signed_out_no_deadlock_or_config_loss() -> Non
         extra = {"mcpServers": {"keep": {"command": "echo", "args": ["ok"]}}, "editorMode": "vim"}
         home, state, primary, work, reg_path = setup_claude(Path(td), main_signed_in=False, extra_config=extra)
         # Run in a subprocess with bounded timeout to catch non-reentrant LockDirs deadlock (15s).
-        harness = f"""
-import importlib.machinery, importlib.util, json, os, subprocess, sys, time
-from pathlib import Path
-os.environ["HOME"] = {str(home)!r}
-os.environ["XDG_STATE_HOME"] = {str(state)!r}
-loader = importlib.machinery.SourceFileLoader("m", {str(SCRIPT)!r})
-spec = importlib.util.spec_from_loader(loader.name, loader)
-mod = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(mod)
-
-orig_put_seated = mod.put_seated
-holder = []
-def hook(provider, home_dir, login):
-    orig_put_seated(provider, home_dir, login)
-    if Path(home_dir) == mod.primary_home(provider) and not holder:
-        env = dict(os.environ, CLAUDE_CONFIG_DIR={str(work)!r})
-        p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"], env=env)
-        holder.append(p)
-        time.sleep(0.15)
-mod.put_seated = hook
+        harness = harness_setup(home, state, work) + f"""
+{HOLDER_HOOK}
 
 try:
     t0 = time.monotonic()
@@ -230,12 +269,11 @@ try:
     assert elapsed < 5.0, f"rollback took {{elapsed:.2f}}s (likely LockDirs deadlock)"
     reg_after = mod.load("claude")
     assert reg_after["seated"] == "main", f"seated changed to {{reg_after['seated']}}"
-    assert not ({str(primary)!r} and (Path({str(primary)!r}) / ".credentials.json").exists()), "leaked .credentials.json"
+    assert not (Path({str(primary)!r}) / ".credentials.json").exists(), "leaked .credentials.json"
     cfg = json.loads((Path({str(home)!r}) / ".claude.json").read_text())
     assert "oauthAccount" not in cfg, f"leaked oauthAccount into ~/.claude.json: {{cfg}}"
-    assert cfg.get("mcpServers") == {extra["mcpServers"]!r}, f"lost mcpServers: {{cfg}}"
-    assert cfg.get("editorMode") == "vim", f"lost editorMode: {{cfg}}"
-    assert (Path({str(work)!r}) / ".credentials.json").exists(), "source credentials lost"
+    assert cfg == {extra!r}, f"changed unrelated settings: {{cfg}}"
+    assert (Path(work_home) / ".credentials.json").read_bytes() == {(work / ".credentials.json").read_bytes()!r}
     # Verify next settle() does not flip seated while holder runs.
     mod.settle("claude", reg_after)
     assert reg_after["seated"] == "main", f"settle flipped seated to {{reg_after['seated']}}"
@@ -254,24 +292,8 @@ def test_claude_late_blocker_preserves_stale_oauth_if_present() -> None:
         stale_oauth = {"accountUuid": "uuid-stale", "emailAddress": "stale@example.com"}
         extra = {"oauthAccount": stale_oauth, "theme": "dark"}
         home, state, primary, work, reg_path = setup_claude(Path(td), main_signed_in=False, extra_config=extra)
-        harness = f"""
-import importlib.machinery, importlib.util, json, os, subprocess, sys, time
-from pathlib import Path
-os.environ["HOME"] = {str(home)!r}
-os.environ["XDG_STATE_HOME"] = {str(state)!r}
-loader = importlib.machinery.SourceFileLoader("m", {str(SCRIPT)!r})
-spec = importlib.util.spec_from_loader(loader.name, loader)
-mod = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(mod)
-orig = mod.put_seated
-holder = []
-def hook(provider, home_dir, login):
-    orig(provider, home_dir, login)
-    if Path(home_dir) == mod.primary_home(provider) and not holder:
-        env = dict(os.environ, CLAUDE_CONFIG_DIR={str(work)!r})
-        holder.append(subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"], env=env))
-        time.sleep(0.15)
-mod.put_seated = hook
+        harness = harness_setup(home, state, work) + f"""
+{HOLDER_HOOK}
 try:
     reg = mod.load("claude")
     holders = mod.seat("claude", reg, mod.find(reg, "work"))
@@ -279,7 +301,8 @@ try:
     assert not (Path({str(primary)!r}) / ".credentials.json").exists()
     cfg = json.loads((Path({str(home)!r}) / ".claude.json").read_text())
     assert cfg.get("oauthAccount") == {stale_oauth!r}, f"unexpected oauthAccount: {{cfg}}"
-    assert cfg.get("theme") == "dark", f"lost theme: {{cfg}}"
+    assert cfg == {extra!r}, f"changed previous profile or settings: {{cfg}}"
+    assert mod.load("claude")["seated"] == "main"
 finally:
     for p in holder:
         p.terminate()
@@ -308,26 +331,9 @@ def test_agy_late_blocker_clears_keyring_and_token_file() -> None:
         root = Path(td)
         home, state, primary, work, reg_path, bin_dir, db = setup_agy(root, main_signed_in=False)
         rel = Path(".gemini") / "antigravity-cli" / "antigravity-oauth-token"
-        harness = f"""
-import importlib.machinery, importlib.util, json, os, subprocess, sys, time
-from pathlib import Path
-os.environ["HOME"] = {str(home)!r}
-os.environ["XDG_STATE_HOME"] = {str(state)!r}
-os.environ["PATH"] = {f"{bin_dir}:{os.environ.get('PATH', '/usr/bin:/bin')}"!r}
-os.environ["STUB_KEYRING_FILE"] = {str(db)!r}
-loader = importlib.machinery.SourceFileLoader("m", {str(SCRIPT)!r})
-spec = importlib.util.spec_from_loader(loader.name, loader)
-mod = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(mod)
-orig = mod.put_seated
-holder = []
-def hook(provider, home_dir, login):
-    orig(provider, home_dir, login)
-    if Path(home_dir) == mod.primary_home(provider) and not holder:
-        env = dict(os.environ, HOME={str(work)!r})
-        holder.append(subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"], env=env))
-        time.sleep(0.15)
-mod.put_seated = hook
+        path = f"{bin_dir}:{os.environ.get('PATH', '/usr/bin:/bin')}"
+        harness = harness_setup(home, state, work, PATH=path, STUB_KEYRING_FILE=str(db)) + f"""
+{HOLDER_HOOK}
 try:
     reg = mod.load("agy")
     holders = mod.seat("agy", reg, mod.find(reg, "work"))
@@ -336,7 +342,7 @@ try:
     kr = json.loads(Path({str(db)!r}).read_text())
     assert not kr, f"leaked agy keyring slots: {{kr}}"
     assert not (Path({str(primary)!r}) / {str(rel)!r}).exists(), "leaked agy token file"
-    assert (Path({str(work)!r}) / {str(rel)!r}).exists(), "source agy token lost"
+    assert (Path(work_home) / {str(rel)!r}).read_bytes() == {(work / rel).read_bytes()!r}
     mod.settle("agy", reg)
     assert reg["seated"] == "main", f"settle flipped agy seated to {{reg['seated']}}"
 finally:
@@ -391,28 +397,11 @@ def test_healthy_switches_and_signed_in_rollback() -> None:
         assert json.loads((main_store / ".credentials.json").read_text())["claudeAiOauth"]["refreshToken"] == "rt-main"
         assert not (work / ".credentials.json").exists()
 
-    # 3. Signed-in Claude main -> work (partial write failure) restores main intact
+    # 3. A late blocker restores signed-in Claude main intact
     with tempfile.TemporaryDirectory() as td:
         home, state, primary, work, reg_path = setup_claude(Path(td), main_signed_in=True)
-        # Replace primary ~/.claude.json with a dangling dir symlink after reading isn't easy, so test via late blocker:
-        harness = f"""
-import importlib.machinery, importlib.util, json, os, subprocess, sys, time
-from pathlib import Path
-os.environ["HOME"] = {str(home)!r}
-os.environ["XDG_STATE_HOME"] = {str(state)!r}
-loader = importlib.machinery.SourceFileLoader("m", {str(SCRIPT)!r})
-spec = importlib.util.spec_from_loader(loader.name, loader)
-mod = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(mod)
-orig = mod.put_seated
-holder = []
-def hook(provider, home_dir, login):
-    orig(provider, home_dir, login)
-    if Path(home_dir) == mod.primary_home(provider) and not holder:
-        env = dict(os.environ, CLAUDE_CONFIG_DIR={str(work)!r})
-        holder.append(subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"], env=env))
-        time.sleep(0.15)
-mod.put_seated = hook
+        harness = harness_setup(home, state, work) + f"""
+{HOLDER_HOOK}
 try:
     reg = mod.load("claude")
     holders = mod.seat("claude", reg, mod.find(reg, "work"))
@@ -447,6 +436,7 @@ finally:
 def main() -> int:
     tests = [
         test_claude_partial_write_when_signed_out,
+        test_claude_write_error_preserves_settings,
         test_claude_late_blocker_when_signed_out_no_deadlock_or_config_loss,
         test_claude_late_blocker_preserves_stale_oauth_if_present,
         test_agy_partial_write_clears_keyring_when_signed_out,
