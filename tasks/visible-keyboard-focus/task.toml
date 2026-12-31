@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/theme.py", "/app/ActionTile.qml"]
+
+[metadata]
+track = "benchmark"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["qt-quick", "qml", "keyboard-navigation", "accessibility", "contrast", "theme-reload"]
+source = "https://github.com/omacom/omarchy/issues/18342"
+difficulty_explanation = "A wider outline still disappears on a selected tile. The agent must distinguish a generated token from a missing one, arbitrate simultaneous pointer and keyboard states, and meet two contrast constraints after compositing, including when no one ink can meet both. Preserving working overrides and legacy mode rules out a global style change."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
