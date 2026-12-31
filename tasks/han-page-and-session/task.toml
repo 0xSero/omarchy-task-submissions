@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/50-omarchy.conf"]
+
+[metadata]
+track = "benchmark"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["fontconfig", "localization", "xml", "browser", "cjk"]
+source = "https://github.com/omacom/omarchy/issues/21889"
+difficulty_explanation = "Checking any language fixes English pages but can overrule a Japanese page on a Chinese desktop. A single language value can itself be a set. Parent tags can match multiple regions, and the right face in a weak position still loses to a later family. The challenge needs real substitutions and actual glyph matching."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
