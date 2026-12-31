@@ -741,6 +741,20 @@ def main() -> None:
         expected_calls=[["unmount", "-b", "/dev/sdb1"]],
     )
 
+    # Same sources and row order, different parent chains. Neither leaf
+    # is an endpoint in row order or numeric ID order.
+    for parents, leaf in [((1, 12, 93, 81), "sdb1"), ((47, 1, 12, 93), "sdc1")]:
+        mp = "/__ROOT__/mnt/usb"
+        sources = ["/dev/sda1", "/dev/sdb1", "/dev/sdc1", "/dev/sdd1"]
+        rows = [mnt(src, "ext4", mid=mid, parent=parent)
+                for src, mid, parent in zip(sources, (93, 47, 81, 12), parents)]
+        run_case(
+            f"shuffled-parent-chain-{leaf}", mp, {mp: rows},
+            {src: dev_info("part", "ext4", [mp]) for src in sources},
+            expect_rc_zero=True,
+            expected_calls=[["unmount", "-b", f"/dev/{leaf}"]],
+        )
+
     # 1b. MOVE_MOUNT_BENEATH: buried mount appears LAST in row order; ID/PARENT leaf wins.
     run_case(
         "move-mount-beneath-block-last",

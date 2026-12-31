@@ -35,7 +35,7 @@ old_findmnt = '''  device=$(findmnt -n -o SOURCE --mountpoint "$1" | head -n1) |
     exit 1
   fi'''
 
-new_findmnt = '''  if ! findmnt_json=$(findmnt -J -o ID,PARENT,SOURCE,FSTYPE --mountpoint "$1"); then
+new_findmnt = '''  if ! findmnt_json=$(findmnt --list -J -o ID,PARENT,SOURCE,FSTYPE --mountpoint "$1"); then
     echo "omarchy-drive-unmount: not a mounted drive: $1" >&2
     exit 1
   fi
