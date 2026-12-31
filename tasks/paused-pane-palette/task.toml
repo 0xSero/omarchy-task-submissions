@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/apply.go", "/app/paint.go"]
+
+[metadata]
+track = "benchmark"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["go", "tmux", "pty", "flow-control", "concurrency"]
+source = "https://github.com/omacom/omarchy/issues/25238"
+difficulty_explanation = "A single blocked TTY can stop both terminal backends. Making writes nonblocking drops tails on busy panes. Racing a blocking write against cancellation can leave it behind to repaint the next theme. The same worker has to finish a live tmux update and hook after each switch."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
