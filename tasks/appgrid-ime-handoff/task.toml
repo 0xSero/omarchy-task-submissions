@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/AppGrid.qml", "/app/SearchLine.qml"]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "hard"
+tags = ["omarchy", "app-grid", "qt-quick", "ime", "unicode", "out-of-order-replies"]
+source = "https://github.com/omacom/omarchy/pull/21430"
+difficulty_explanation = "An input method can commit a prefix and continue composing the next syllable in the same event. A native text editor alone leaves the launcher free to consume selection keys and launch a stale match. Comparing query text fails when identical searches cross overlay sessions."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
