@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/sink.py", "/app/keys.py"]
+
+[metadata]
+track = "rl"
+category = "composed"
+difficulty = "hard"
+tags = ["pipewire", "wireplumber", "pactl", "audio", "python"]
+source = "https://github.com/omacom/omarchy/issues/25250"
+difficulty_explanation = "A suffix fix passes the first example but misses renamed streams, stacked DSPs and live moves that leave target.object pointing at yesterday's sink. Even a correct route can flatten the user's channel balance or change a filter's gain on a broken association."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
