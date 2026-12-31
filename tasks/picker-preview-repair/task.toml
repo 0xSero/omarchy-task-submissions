@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/picker.py", "/app/thumbnail.sh"]
+
+[metadata]
+track = "rl"
+category = "composed"
+difficulty = "hard"
+tags = ["theme-picker", "libvips", "bash", "cache", "flock"]
+source = "https://github.com/omacom/omarchy/issues/26037"
+difficulty_explanation = "Replacing -f with -s inside the worker still bypasses repair on a rows hit, accepts truncated JPEGs, and can race a simultaneous preload. The picker has to keep lazy reads nonblocking while reusing the same catalog and respecting a separate per-preview lock."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60

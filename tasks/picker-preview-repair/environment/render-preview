@@ -1,0 +1,3 @@
+#!/bin/bash
+# Contract: render-preview SOURCE OUTPUT.jpg
+exec vips thumbnail "$1" "$2[Q=82,strip]" 96 --height 54 --crop centre

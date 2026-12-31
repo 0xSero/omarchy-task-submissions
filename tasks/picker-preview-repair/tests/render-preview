@@ -1,0 +1,17 @@
+#!/bin/bash
+# Stand between the picker and real libvips, using only the public renderer CLI.
+set -eu
+printf '%s\n' "$1" >> "$TRACE"
+if [[ $1 == "$FAULT_IMAGE" ]]; then
+    case "$FAULT" in
+        late-error) /app/render-preview "$1" "$2"; exit 12 ;;
+        empty) : >"$2"; exit 0 ;;
+        torn) /app/render-preview "$1" "$2"; truncate -s -2 "$2"; exit 0 ;;
+        pause)
+            printf partial >"$2"
+            printf x >"$GATE/ready"
+            read -r -t 15 <"$GATE/go"
+            ;;
+    esac
+fi
+exec /app/render-preview "$1" "$2"
