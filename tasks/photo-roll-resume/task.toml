@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/roll.py"]
+
+[metadata]
+track = "rl"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["removable-media", "photo-import", "crash-recovery", "filesystem"]
+source = "original"
+difficulty_explanation = "A card can disappear between publishing two siblings and a different card can reuse its mount point. Filename checks split a capture, byte checks conflate two real exposures, and a stale index can overwrite a later edit."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
