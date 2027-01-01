@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/panel.py", "/app/usage.py"]
+
+[metadata]
+track = "benchmark"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["agents-panel", "jsonl", "incremental-io", "cache-invalidation", "python"]
+source = "https://github.com/omacom/omarchy/issues/26135"
+difficulty_explanation = "Skipping the answer cache alone still rereads a growing transcript. Resuming at the last file size loses a split reply. Keeping just each winning reply loses the fallback when a copied session disappears."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 120
