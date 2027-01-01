@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/bar.cjs"]
+
+[metadata]
+track = "benchmark"
+category = "desktop-dev"
+difficulty = "hard"
+tags = ["workspaces", "resume", "display-hotplug", "async"]
+source = "https://github.com/omacom/omarchy/issues/26233"
+difficulty_explanation = "A cached object can outlive display removal. Preferring the most recent callback fixes a quiet desktop but regresses when the same connector returns before an older query finishes. A blanket ban on visitors hides real displaced workspaces."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
