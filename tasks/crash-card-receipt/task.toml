@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/watch.sh", "/app/deck.py"]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "hard"
+tags = ["omarchy", "notifications", "crash-watch", "bash", "python", "ipc"]
+source = "https://github.com/omacom/omarchy/issues/26133"
+difficulty_explanation = "A bus id can belong to a refused alert. Looking only at the last frame misses queued cards and counts stale ones. The same watcher must remember a rejected OOM for sibling filtering without suppressing the next OOM alert."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60
