@@ -1,0 +1,18 @@
+schema_version = "1.4"
+artifacts = ["/app/bin/omarchy-agent-account-add", "/app/bin/omarchy-agent-usage-agy"]
+
+[metadata]
+track = "benchmark"
+category = "composed"
+difficulty = "medium"
+tags = ["agy", "gemini", "oauth", "keyring", "shell", "python"]
+source = "https://github.com/omacom/omarchy/tree/v4.6.1/bin"
+difficulty_explanation = "The updated login writes a unified session while the usage panel still reads a stale legacy account. A complete repair must carry the new identity through both commands, resolve conflicting keyring, file and CLI evidence, and distinguish missing auth from failed usage without breaking legacy installs or other providers."
+
+[environment]
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 60

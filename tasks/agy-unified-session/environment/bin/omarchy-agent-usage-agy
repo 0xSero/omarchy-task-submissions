@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Collect Gemini (Antigravity / agy) usage JSON for the Omarchy agents panel."""
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+AGENT_NAME = "Gemini"
+AUTH_MESSAGE = "Waiting for auth"
+TOKEN_FILE = Path(".gemini") / "antigravity-cli" / "antigravity-oauth-token"
+KEYRING_USER = "antigravity"
+
+
+def read_json(path: Path):
+  try:
+    data = json.loads(path.read_text(encoding="utf-8"))
+  except (OSError, ValueError):
+    return None
+  return data if isinstance(data, dict) else None
+
+
+def token_metadata(data: dict) -> dict:
+  return {
+    "source": "agy",
+    "email": str(data.get("id_token_email") or "").strip(),
+    "tier": str(data.get("user_tier") or "").strip(),
+  }
+
+
+def login():
+  data = None
+  try:
+    raw = subprocess.check_output(
+      ["secret-tool", "lookup", "service", "gemini", "username", KEYRING_USER],
+      text=True,
+      stderr=subprocess.DEVNULL,
+      timeout=3,
+    )
+    parsed = json.loads(raw) if raw.strip() else None
+    if isinstance(parsed, dict):
+      data = parsed
+  except Exception:
+    data = None
+
+  if not isinstance(data, dict):
+    data = read_json(Path.home() / TOKEN_FILE)
+
+  if not isinstance(data, dict):
+    return None
+
+  return token_metadata(data)
+
+
+def fetch_usage():
+  try:
+    raw = subprocess.check_output(
+      ["agy", "-p", "/usage", "--output-format", "json"],
+      text=True,
+      stderr=subprocess.DEVNULL,
+      timeout=10,
+    )
+    data = json.loads(raw)
+  except Exception as exc:
+    return None, str(exc) or "usage command failed"
+  if not isinstance(data, dict):
+    return None, "usage command returned non-object JSON"
+  return data, ""
+
+
+def main():
+  entry = login()
+  if not entry:
+    print(json.dumps({
+      "agent": AGENT_NAME,
+      "status": "auth_required",
+      "message": AUTH_MESSAGE,
+    }))
+    return 0
+
+  usage, error = fetch_usage()
+  if usage is None:
+    print(json.dumps({
+      "agent": AGENT_NAME,
+      "status": "error",
+      "account": entry.get("email", ""),
+      "message": error or "Could not read usage",
+    }))
+    return 0
+
+  limits = usage.get("limits")
+  if not isinstance(limits, list):
+    limits = []
+
+  print(json.dumps({
+    "agent": AGENT_NAME,
+    "status": "ok",
+    "account": str(usage.get("account") or entry.get("email") or "").strip(),
+    "tier": str(usage.get("tier") or entry.get("tier") or "").strip(),
+    "limits": limits,
+  }))
+  return 0
+
+
+if __name__ == "__main__":
+  sys.exit(main())
